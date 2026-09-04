@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Risk &amp; Rise — an educational investment simulation. Assess your investor profile, learn, invest virtually, live through market events and improve. Virtual money only.">
+<title>Risk &amp; Rise — iPhone App (7-Stage Journey)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="stage">
+
+  <div class="badge-top">RISK <b>&amp;</b> RISE · EDUCATIONAL INVESTMENT SIMULATION</div>
+
+  <!-- journey map above the phone -->
+  <div class="seqmap" id="seqmap" dir="ltr">
+    <span data-st="1" data-i18n>1 Assessment</span>
+    <span data-st="2" data-i18n>2 Learning</span>
+    <span data-st="3" data-i18n>3 Crises</span>
+    <span data-st="4" data-i18n>4 AI Scenarios</span>
+    <span data-st="5" data-i18n>5 Coach</span>
+    <span data-st="6" data-i18n>6 Rewards</span>
+    <span data-st="7" data-i18n>7 Banking</span>
+  </div>
+
+  <div class="phone">
+    <div class="screen-wrap">
+      <div class="island"></div>
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="r">
+          <span class="sig"><i></i><i></i><i></i><i></i></span>
+          <span class="bat"><span></span></span>
+        </span>
+      </div>
+
+      <div class="app" id="app" dir="ltr">
+
+      <!-- ==================================================================
+           S0 · BRANDED LANDING / SPLASH
+           ================================================================== -->
+      <div class="screen on" id="s0-splash" onclick="landingTap()">
+        <div class="sp-bg"></div>
+        <div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>
+        <div class="sp-grid"></div>
+        <svg class="sp-mesh" viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true">
+          <g stroke="rgba(120,170,255,.28)" stroke-width="1">
+            <line x1="40" y1="120" x2="150" y2="200"/><line x1="150" y1="200" x2="280" y2="140"/>
+            <line x1="280" y1="140" x2="340" y2="250"/><line x1="150" y1="200" x2="120" y2="330"/>
+            <line x1="120" y1="330" x2="260" y2="300"/><line x1="260" y1="300" x2="340" y2="250"/>
+          </g>
+          <g fill="#6FE9F2">
+            <circle class="nd" cx="40" cy="120" r="3"/><circle class="nd" cx="150" cy="200" r="3.5"/>
+            <circle class="nd" cx="280" cy="140" r="3"/><circle class="nd" cx="340" cy="250" r="3"/>
+            <circle class="nd" cx="120" cy="330" r="3"/><circle class="nd" cx="260" cy="300" r="3.5"/>
+          </g>
+        </svg>
+        <div class="sp-halo"></div>
+        <div class="sp-rings"><span></span><span></span><span></span></div>
+
+        <svg class="sp-chart" viewBox="0 0 390 150" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="spArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2FD9E6" stop-opacity=".35"/><stop offset="100%" stop-color="#2FD9E6" stop-opacity="0"/>
+          </linearGradient></defs>
+          <path class="sp-area" d="M0,120 L50,108 L100,116 L150,86 L200,92 L250,58 L300,64 L350,30 L390,22 L390,150 L0,150 Z" fill="url(#spArea)"/>
+          <polyline points="0,120 50,108 100,116 150,86 200,92 250,58 300,64 350,30 390,22"
+                    fill="none" stroke="#6FE9F2" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle class="dot" cx="390" cy="22" r="5" fill="#6FE9F2"/>
+          <path class="sp-arrow" d="M368,34 L386,20 L370,18" fill="none" stroke="#6FE9F2" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+
+        <div class="sp-center">
+          <div class="sp-emblem">
+            <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="em-dash" cx="60" cy="60" r="46" fill="none" stroke="rgba(111,233,242,.45)" stroke-width="2" stroke-dasharray="10 12"/>
+              <circle cx="60" cy="60" r="34" fill="none" stroke="rgba(110,139,255,.55)" stroke-width="2"/>
+              <path class="em-arrow" d="M40,74 L54,60 L64,68 L82,44" fill="none" stroke="#6FE9F2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M72,44 L82,44 L82,54" fill="none" stroke="#6FE9F2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="sp-logo"><div class="r1">Risk &amp;</div><div class="r2">Rise</div></div>
+          <div class="sp-tag" data-i18n>INVEST · LEARN · GROW</div>
+        </div>
+
+        <div class="sp-loader"><i></i></div>
+
+        <div class="sp-actions">
+          <button class="sp-cta" onclick="event.stopPropagation();skipSplash()">
+            <span data-i18n>Start Journey</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </button>
+          <div class="sp-hint" data-i18n>AI-Powered Investment Learning</div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           ONBOARDING CAROUSEL
+           ================================================================== -->
+      <div class="screen" id="s-onb">
+        <div class="fx-bg"><div class="fx-grid"></div><div class="fx-orb a"></div><div class="fx-orb b"></div></div>
+        <div class="onb-top"><button class="onb-skip" onclick="onbSkip()" data-i18n>Skip</button></div>
+        <div class="onb-view" id="onb-view">
+          <div class="onb-track" id="onb-track">
+
+            <div class="onb-slide act">
+              <svg class="onb-art" viewBox="0 0 232 206" fill="none" aria-hidden="true">
+                <rect x="18" y="40" width="196" height="126" rx="18" fill="#111A33" stroke="rgba(120,160,240,.25)"/>
+                <path d="M38 140 L78 112 L108 126 L146 84 L192 66" stroke="#6FE9F2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="192" cy="66" r="7" fill="#6FE9F2"/>
+                <rect x="38" y="152" width="52" height="7" rx="3.5" fill="rgba(110,139,255,.55)"/>
+                <rect x="98" y="152" width="34" height="7" rx="3.5" fill="rgba(110,139,255,.3)"/>
+              </svg>
+              <div class="onb-kicker" data-i18n>Decision Intelligence</div>
+              <h2 class="onb-title" data-i18n>Master Investment Decision Making</h2>
+              <p class="onb-desc" data-i18n>Learn how successful investors analyze opportunities, assess risks, and build long-term wealth.</p>
+            </div>
+
+            <div class="onb-slide">
+              <svg class="onb-art" viewBox="0 0 232 206" fill="none" aria-hidden="true">
+                <circle cx="116" cy="103" r="72" fill="#111A33" stroke="rgba(120,160,240,.25)"/>
+                <path d="M116 31 A72 72 0 0 1 188 103 L116 103 Z" fill="rgba(47,217,230,.35)"/>
+                <path d="M188 103 A72 72 0 0 1 140 171 L116 103 Z" fill="rgba(110,139,255,.35)"/>
+                <path d="M140 171 A72 72 0 0 1 44 103 L116 103 Z" fill="rgba(157,123,255,.28)"/>
+                <circle cx="116" cy="103" r="30" fill="#0B1226"/>
+                <path d="M104 103 L113 112 L131 94" stroke="#6FE9F2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              </svg>
+              <div class="onb-kicker" data-i18n>Safe Simulation</div>
+              <h2 class="onb-title" data-i18n>Experience Real Market Scenarios</h2>
+              <p class="onb-desc" data-i18n>Face realistic market events, economic challenges, and investment choices in a safe simulation.</p>
+            </div>
+
+            <div class="onb-slide">
+              <svg class="onb-art" viewBox="0 0 232 206" fill="none" aria-hidden="true">
+                <rect x="34" y="118" width="44" height="56" rx="10" fill="rgba(110,139,255,.4)"/>
+                <rect x="94" y="86" width="44" height="88" rx="10" fill="rgba(47,217,230,.45)"/>
+                <rect x="154" y="52" width="44" height="122" rx="10" fill="rgba(157,123,255,.42)"/>
+                <path d="M116 20 l7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2 Z" fill="#FFC45E"/>
+              </svg>
+              <div class="onb-kicker" data-i18n>Gamified Growth</div>
+              <h2 class="onb-title" data-i18n>Compete, Learn &amp; Earn Rewards</h2>
+              <p class="onb-desc" data-i18n>Complete challenges, unlock achievements, gain experience points, and become a smarter investor.</p>
+            </div>
+
+          </div>
+        </div>
+        <div class="onb-foot">
+          <div class="onb-dots" id="onb-dots">
+            <span class="on" onclick="onbGo(0)"></span><span onclick="onbGo(1)"></span><span onclick="onbGo(2)"></span>
+          </div>
+          <button class="onb-cta" onclick="onbNext()"><span id="onb-cta-label" data-i18n>Continue</span></button>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           GAME INTRODUCTION / ABOUT
+           ================================================================== -->
+      <div class="screen" id="s-about">
+        <div class="fx-bg"><div class="fx-grid"></div><div class="fx-orb a"></div><div class="fx-orb b"></div></div>
+        <div class="about-scroll">
+          <div class="about-badge" data-i18n>Game Introduction</div>
+          <div class="about-hero">
+            <svg viewBox="0 0 290 160" fill="none" aria-hidden="true">
+              <rect x="10" y="18" width="270" height="124" rx="20" fill="#0F1732" stroke="rgba(120,160,240,.22)"/>
+              <path d="M32 116 L76 88 L110 100 L152 62 L200 74 L258 38" stroke="#6FE9F2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="258" cy="38" r="7" fill="#6FE9F2"/>
+              <rect x="32" y="128" width="60" height="6" rx="3" fill="rgba(110,139,255,.5)"/>
+            </svg>
+          </div>
+          <h1 class="about-h"><span data-i18n>Welcome to</span> <span class="hl">Risk &amp; Rise</span></h1>
+          <p class="about-p" data-i18n>Risk &amp; Rise is an educational investment simulation game that teaches players how to make smart financial decisions, manage risks, and grow virtual portfolios through realistic market scenarios and interactive challenges.</p>
+
+          <div class="about-feats">
+            <div class="about-feat"><div class="fi">📘</div><div class="ft" data-i18n>Learn investment fundamentals</div></div>
+            <div class="about-feat"><div class="fi">⚖️</div><div class="ft" data-i18n>Practice risk management</div></div>
+            <div class="about-feat"><div class="fi">🌍</div><div class="ft" data-i18n>Experience realistic market events</div></div>
+            <div class="about-feat"><div class="fi">🤖</div><div class="ft" data-i18n>AI-powered guidance</div></div>
+            <div class="about-feat"><div class="fi">🏆</div><div class="ft" data-i18n>Earn rewards and achievements</div></div>
+            <div class="about-feat"><div class="fi">📈</div><div class="ft" data-i18n>Track your progress</div></div>
+          </div>
+
+          <p class="about-p" style="font-size:12px" data-i18n>Educational purpose: Risk &amp; Rise builds genuine financial capability through practice — decision training, risk awareness, and portfolio thinking in a safe, simulated environment.</p>
+
+          <div class="about-cta">
+            <button class="onb-cta" onclick="startJourney()"><span data-i18n>Get Started</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           AUTH · SIGN UP / SIGN IN   (real backend authentication)
+           ================================================================== -->
+      <div class="screen" id="s-auth">
+        <div class="fx-bg"><div class="fx-grid"></div><div class="fx-orb a"></div><div class="fx-orb b"></div></div>
+        <div class="langpill" id="auth-langpill">
+          <button data-plang="en" onclick="authSetLang('en')">EN</button>
+          <button class="ar" data-plang="ar" onclick="authSetLang('ar')">ع</button>
+        </div>
+
+        <div class="auth-scroll">
+          <div class="auth-brand">
+            <div class="auth-emblem">
+              <svg width="40" height="40" viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(111,233,242,.4)" stroke-width="3" stroke-dasharray="10 12"/>
+                <path d="M40,74 L54,60 L64,68 L82,44" fill="none" stroke="#6FE9F2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M72,44 L82,44 L82,54" fill="none" stroke="#6FE9F2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <h1 class="auth-title" id="auth-title">Start Your Investment Journey</h1>
+            <p class="auth-sub" id="auth-sub">Learn investing through AI-powered guidance, risk simulations, and interactive financial education.</p>
+          </div>
+
+          <div class="auth-glass">
+            <div id="auth-main">
+            <div class="auth-field">
+              <label class="auth-label" for="auth-name" data-i18n>Name</label>
+              <input class="auth-input" id="auth-name" type="text" autocomplete="name" placeholder="Your name">
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="auth-email" data-i18n>Email</label>
+              <input class="auth-input" id="auth-email" type="email" inputmode="email" autocomplete="email"
+                     placeholder="you@example.com" oninput="clearAuthError()"
+                     onkeydown="if(event.key==='Enter')submitAuth()">
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="auth-pass" data-i18n>Password</label>
+              <input class="auth-input" id="auth-pass" type="password" autocomplete="new-password"
+                     placeholder="At least 6 characters" oninput="clearAuthError()"
+                     onkeydown="if(event.key==='Enter')submitAuth()">
+            </div>
+            <div class="auth-field" id="auth-confirm-field">
+              <label class="auth-label" for="auth-confirm" data-i18n>Confirm password</label>
+              <input class="auth-input" id="auth-confirm" type="password" autocomplete="new-password"
+                     placeholder="Repeat your password" oninput="clearAuthError()"
+                     onkeydown="if(event.key==='Enter')submitAuth()">
+            </div>
+
+            <button class="auth-forgot" id="auth-forgot" onclick="openForgotPassword()" data-i18n>Forgot Password?</button>
+
+            <div class="auth-err" id="auth-err" role="alert" aria-live="polite"></div>
+
+            <button class="btn btn-gold" id="auth-submit" onclick="submitAuth()" style="margin-top:6px">Create account  ›</button>
+
+            <div class="auth-divider" id="auth-social-divider"><span data-i18n>or</span></div>
+
+            <button class="auth-social google" id="auth-google-btn" onclick="signInWithGoogle()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.6z"/><path fill="#34A853" d="M12 24c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.6 14.7a7.2 7.2 0 0 1 0-4.6v-3H1.8a12 12 0 0 0 0 10.6l3.8-3z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.6 11.6 0 0 0 12 0 12 12 0 0 0 1.8 6.1l3.8 3C6.5 6.7 9 4.8 12 4.8z"/></svg>
+              <span id="auth-google-label">Continue with Google</span>
+            </button>
+
+            <!-- Google Identity Services renders its own button here when configured -->
+            <div id="google-btn-mount" style="margin-top:10px;display:none"></div>
+            </div><!-- /#auth-main -->
+
+            <!-- forgot-password: asks for an email, then confirms generically -->
+            <div class="auth-panel" id="auth-forgot-panel" hidden>
+              <button class="auth-back-link" onclick="closeForgotPassword()">
+                <span class="chev">&lsaquo;</span><span data-i18n>Back to sign in</span>
+              </button>
+              <div class="auth-panel-title" data-i18n>Reset your password</div>
+              <p class="auth-panel-sub" data-i18n>Enter the email address on your account and we'll send you a link to choose a new password.</p>
+              <div class="auth-field">
+                <label class="auth-label" for="forgot-email" data-i18n>Email</label>
+                <input class="auth-input" id="forgot-email" type="email" inputmode="email" autocomplete="email"
+                       placeholder="you@example.com" onkeydown="if(event.key==='Enter')submitForgotPassword()">
+              </div>
+              <div class="auth-err" id="forgot-err" aria-live="polite"></div>
+              <div class="auth-note" id="forgot-note" hidden></div>
+              <button class="btn btn-gold" id="forgot-submit" onclick="submitForgotPassword()" style="margin-top:10px" data-i18n>Send reset link</button>
+            </div>
+          </div>
+
+          <div class="auth-toggle">
+            <span id="auth-toggle-text">Already have an account?</span>
+            <button id="auth-toggle-btn" onclick="toggleAuthMode()">Sign in</button>
+          </div>
+
+          <p class="auth-legal" data-i18n>Accounts, progress and portfolios are stored securely on the Risk &amp; Rise server. Virtual money only — no real funds are involved.</p>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           SET A NEW PASSWORD  (opened by the emailed reset link)
+           ================================================================== -->
+      <div class="screen" id="s-reset">
+        <div class="fx-bg"><div class="fx-grid"></div><div class="fx-orb a"></div><div class="fx-orb b"></div></div>
+        <div class="auth-scroll">
+          <div class="auth-brand">
+            <div class="auth-emblem">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="10" width="16" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4" fill="#6FE9F2"/>
+              </svg>
+            </div>
+            <h1 class="auth-title" data-i18n>Choose a new password</h1>
+            <p class="auth-sub" id="reset-sub" data-i18n>Pick a password you haven't used before. The link you followed can only be used once.</p>
+          </div>
+
+          <div class="auth-glass">
+            <div id="reset-form">
+              <div class="auth-field">
+                <label class="auth-label" for="reset-pass" data-i18n>New password</label>
+                <input class="auth-input" id="reset-pass" type="password" autocomplete="new-password"
+                       placeholder="At least 6 characters" oninput="clearResetError()"
+                       onkeydown="if(event.key==='Enter')submitResetPassword()">
+              </div>
+              <div class="auth-field">
+                <label class="auth-label" for="reset-confirm" data-i18n>Confirm new password</label>
+                <input class="auth-input" id="reset-confirm" type="password" autocomplete="new-password"
+                       placeholder="Repeat your new password" oninput="clearResetError()"
+                       onkeydown="if(event.key==='Enter')submitResetPassword()">
+              </div>
+              <div class="auth-err" id="reset-err" aria-live="polite"></div>
+              <button class="btn btn-gold" id="reset-submit" onclick="submitResetPassword()" style="margin-top:6px" data-i18n>Set new password</button>
+            </div>
+
+            <div id="reset-invalid" hidden>
+              <div class="auth-note err" id="reset-invalid-msg" data-i18n>This reset link is no longer valid. Request a new one and try again.</div>
+              <button class="btn btn-teal" onclick="goAuth()" style="margin-top:12px" data-i18n>Back to sign in</button>
+            </div>
+          </div>
+
+          <p class="auth-legal" data-i18n>For your security this link expires one hour after it was sent and can only be used once.</p>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 1 · ASSESSMENT INTRO
+           ================================================================== -->
+      <div class="screen" id="s1-intro">
+        <div class="pad" style="padding-top:24px">
+          <span class="stagetag" data-i18n>Stage 1 · AI Skill Assessment</span>
+          <h1 style="margin-top:16px"><span data-i18n>Let's find your</span><br><span class="gold-t" data-i18n>investing level</span></h1>
+          <p class="sub" data-i18n>Answer a few questions. My AI reads your knowledge, risk awareness, and decision-making — then builds a learning journey just for you.</p>
+
+          <div class="card" style="margin-top:20px">
+            <div class="eyebrow" data-i18n>Choose your language</div>
+            <div class="langpick">
+              <button class="langopt" data-lang="en" onclick="chooseLang('en')">
+                <span class="lt">English</span><span class="lc">✓</span>
+              </button>
+              <button class="langopt" data-lang="ar" onclick="chooseLang('ar')">
+                <span class="lt" style="font-family:'Noto Kufi Arabic',sans-serif">العربية</span><span class="lc">✓</span>
+              </button>
+            </div>
+            <p class="sub" id="lang-hint" style="font-size:12px" data-i18n>Select a language to continue</p>
+          </div>
+
+          <div class="ai" style="margin-top:18px">
+            <div class="av"><div class="robot"><svg viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><circle cx="9" cy="13" r="1.4" fill="#6FE9F2"/><circle cx="15" cy="13" r="1.4" fill="#6FE9F2"/><path d="M12 7V4"/><circle cx="12" cy="3" r="1.3" fill="#6FE9F2"/></svg></div></div>
+            <div><b>RISE · AI COACH</b><p data-i18n>6 questions · about 3 minutes</p></div>
+          </div>
+
+          <button class="btn btn-gold awaiting-pick" id="start-btn" onclick="startQuiz()" style="margin-top:18px" data-i18n>Start assessment</button>
+          <button class="btn btn-ghost" onclick="signOut()" style="margin-top:10px" data-i18n>Sign out</button>
+          <div style="height:26px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 1 · QUIZ
+           ================================================================== -->
+      <div class="screen" id="s1-quiz">
+        <div class="tophead">
+          <div class="backbtn" onclick="go('s1-intro')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
+          <span class="stagetag" data-i18n>Stage 1 · Assessment</span>
+        </div>
+        <div class="pad">
+          <div class="stepdots" id="q-dots"></div>
+          <div class="eyebrow" id="q-domain" style="margin-top:14px">Question 1 of 6</div>
+          <h2 id="q-title" style="margin-top:8px">…</h2>
+          <div id="q-visual"></div>
+          <div id="q-opts" style="margin-top:16px"></div>
+          <div class="ai" id="q-ai" style="display:none">
+            <div class="av"><div class="robot"><svg viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><circle cx="9" cy="13" r="1.4" fill="#6FE9F2"/><circle cx="15" cy="13" r="1.4" fill="#6FE9F2"/><path d="M12 7V4"/></svg></div></div>
+            <div><b data-i18n>AI ANALYSIS</b><p id="q-aitxt"></p></div>
+          </div>
+          <button class="btn btn-gold" id="q-next" onclick="quizNext()" style="display:none;margin-top:16px">Next ›</button>
+          <div style="height:30px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 1 · RESULT
+           ================================================================== -->
+      <div class="screen" id="s1-result">
+        <div class="pad" style="padding-top:22px">
+          <span class="stagetag" data-i18n>Stage 1 · Result</span>
+          <h1 style="margin-top:14px"><span data-i18n>Your investor</span><br><span class="teal-t" data-i18n>profile is ready</span></h1>
+
+          <div class="card" style="margin-top:18px">
+            <div class="row">
+              <div class="gauge">
+                <svg viewBox="0 0 100 100" style="transform:rotate(-90deg)">
+                  <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="9"/>
+                  <circle id="res-arc" cx="50" cy="50" r="42" fill="none" stroke="#2FD9E6" stroke-width="9"
+                          stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264"/>
+                </svg>
+                <div class="num" id="res-skill">0</div>
+              </div>
+              <div style="flex:1">
+                <div class="eyebrow" data-i18n>Skill score · AI classified</div>
+                <h2 id="res-tier" style="margin-top:6px">Beginner</h2>
+                <p class="sub" id="res-note" style="font-size:12.5px"></p>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="row between"><span class="sub" style="margin:0" data-i18n>Risk awareness</span><b class="mono teal-t" id="res-risk">0</b></div>
+            <div class="bar" style="margin-top:8px"><i id="res-riskbar" style="width:0%"></i></div>
+          </div>
+
+          <div class="insight" style="margin-top:16px">
+            <div style="font-size:20px">🧭</div>
+            <div><b data-i18n>YOUR GENERATED LEARNING JOURNEY</b><p id="res-path"></p></div>
+          </div>
+
+          <button class="btn btn-gold" id="res-cta" onclick="enterApp()" style="margin-top:18px" data-i18n>Start my journey</button>
+          <div style="height:30px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 2 · LEARNING HUB
+           ================================================================== -->
+      <div class="screen has-tab" id="s2-hub">
+        <div class="pad" style="padding-top:16px">
+          <div class="row between">
+            <div>
+              <div class="eyebrow" data-i18n>Stage 2 · Interactive Learning</div>
+              <h2 id="hub-level" style="margin-top:5px">Level 1</h2>
+            </div>
+            <div class="row" style="gap:8px">
+              <span class="pill gold">🪙 <b id="coins" class="mono">0</b></span>
+              <div class="gear-btn" onclick="openSettings()" title="Settings">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 8.9 19a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 5 8.9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9.5a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px;gap:8px">
+            <span class="pill teal" id="hub-streak">🔥 1-day streak</span>
+            <span class="mode-pill">✨ <span data-i18n>Personalized</span></span>
+          </div>
+
+          <div class="map">
+            <div class="sky"></div>
+            <div class="nodes" id="lesson-nodes"></div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="row between">
+              <div class="eyebrow" data-i18n>NEXT, RECOMMENDED FOR YOU</div>
+              <b class="mono" id="hub-progress">0/5</b>
+            </div>
+            <h2 id="hub-next" style="margin-top:6px;font-size:17px">…</h2>
+            <div class="bar" style="margin-top:10px"><i id="hub-progbar" style="width:0%"></i></div>
+            <button class="btn btn-teal" id="hub-continue" onclick="openNextLesson()" style="margin-top:14px" data-i18n>Continue learning</button>
+          </div>
+
+          <div class="insight" style="margin-top:14px">
+            <div style="font-size:20px">🤖</div>
+            <div><b data-i18n>WHY THIS PATH</b><p id="hub-why"></p></div>
+          </div>
+
+          <div class="bridge">
+            <div class="b" onclick="tabGo('t-crises','s3-select',3)"><div class="ic">🌪️</div><div data-i18n>Crises</div></div>
+            <div class="arw">→</div>
+            <div class="b" onclick="openMarket()"><div class="ic">💹</div><div data-i18n>Invest</div></div>
+            <div class="arw">→</div>
+            <div class="b" onclick="openInsights()"><div class="ic">🧠</div><div data-i18n>Coach</div></div>
+          </div>
+          <div style="height:16px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 2 · LESSON
+           ================================================================== -->
+      <div class="screen has-tab" id="s2-lesson">
+        <div class="tophead">
+          <div class="backbtn" onclick="go('s2-hub')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
+          <span class="stagetag" id="les-topic">Stage 2</span>
+        </div>
+        <div class="pad">
+          <div class="card" style="text-align:center;padding:22px">
+            <div id="les-hero" style="font-size:46px">📘</div>
+            <h2 id="les-title" style="margin-top:8px">…</h2>
+          </div>
+
+          <h3 id="les-head" style="margin-top:18px;font-size:16px">…</h3>
+          <p class="sub" id="les-body"></p>
+
+          <div class="ai" style="margin-top:14px">
+            <div class="av"><div class="robot"><svg viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><circle cx="9" cy="13" r="1.4" fill="#6FE9F2"/><circle cx="15" cy="13" r="1.4" fill="#6FE9F2"/><path d="M12 7V4"/></svg></div></div>
+            <div><b data-i18n>PERSONALIZED FOR YOUR LEVEL</b><p id="les-personal"></p></div>
+          </div>
+
+          <!-- mini quiz -->
+          <div class="divider"></div>
+          <div class="eyebrow" data-i18n>Stage 2 · Mini quiz</div>
+          <h3 id="mq-q" style="margin-top:8px;font-size:15px">…</h3>
+          <div id="mq-opts" style="margin-top:12px"></div>
+          <div class="ai" id="mq-ai" style="display:none">
+            <div class="av"><div class="robot"><svg viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><circle cx="9" cy="13" r="1.4" fill="#6FE9F2"/><circle cx="15" cy="13" r="1.4" fill="#6FE9F2"/><path d="M12 7V4"/></svg></div></div>
+            <div><b data-i18n>AI EXPLANATION</b><p id="mq-txt"></p></div>
+          </div>
+          <button class="btn btn-ghost" id="mq-next" onclick="document.getElementById('ex-prompt').scrollIntoView({behavior:'smooth',block:'center'})" style="display:none;margin-top:12px" data-i18n>Continue to exercise</button>
+
+          <!-- practical exercise -->
+          <div class="divider"></div>
+          <div class="eyebrow" data-i18n>Stage 2 · Practical exercise</div>
+          <h3 style="margin-top:8px;font-size:15px" data-i18n>Build a balanced mix</h3>
+          <p class="sub" id="ex-prompt" style="font-size:12.5px"></p>
+
+          <div class="card" style="margin-top:12px">
+            <div class="row between"><span style="font-size:13px" data-i18n>🏢 Tech Stocks</span><b class="mono" id="v1">60%</b></div>
+            <input type="range" id="sl1" min="0" max="100" value="60" oninput="alloc(0)" style="width:100%;margin:6px 0 12px">
+            <div class="row between"><span style="font-size:13px" data-i18n>🏦 Bonds</span><b class="mono" id="v2">25%</b></div>
+            <input type="range" id="sl2" min="0" max="100" value="25" oninput="alloc(1)" style="width:100%;margin:6px 0 12px">
+            <div class="row between"><span style="font-size:13px" data-i18n>🥇 Gold</span><b class="mono" id="v3">15%</b></div>
+            <input type="range" id="sl3" min="0" max="100" value="15" oninput="alloc(2)" style="width:100%;margin:6px 0 4px">
+            <div class="divider" style="margin:12px 0"></div>
+            <div class="row between"><b class="mono" id="alloc-total" style="font-size:13px">Total Allocation: 100%</b></div>
+          </div>
+
+          <div class="ai" style="margin-top:12px">
+            <div class="av"><div class="robot"><svg viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><circle cx="9" cy="13" r="1.4" fill="#6FE9F2"/><circle cx="15" cy="13" r="1.4" fill="#6FE9F2"/><path d="M12 7V4"/></svg></div></div>
+            <div><b data-i18n>LIVE AI FEEDBACK</b><p id="ex-txt"></p></div>
+          </div>
+
+          <button class="btn btn-gold" id="ex-submit" onclick="completeLesson()" style="margin-top:14px" data-i18n>Submit exercise</button>
+          <div style="height:20px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 2 · LESSON COMPLETE
+           ================================================================== -->
+      <div class="screen has-tab" id="s2-complete">
+        <div class="pad" style="padding-top:22px">
+          <div class="chest">
+            <div class="lc-anim" id="lc-anim">
+              <div class="lc-rays"></div>
+              <div class="lc-trophy" id="lc-trophy">🏆</div>
+            </div>
+            <h2 style="margin-top:10px" data-i18n>Lesson complete!</h2>
+            <p class="sub" id="lc-topic" style="margin-top:4px">Fundamentals</p>
+            <div class="rwpills">
+              <div class="rwp"><b id="lc-xp">+40</b><small data-i18n>XP</small></div>
+              <div class="rwp"><b id="lc-coins-n">+120</b><small data-i18n>Coins</small></div>
+              <div class="rwp"><b>▲</b><small data-i18n>mastery ↑</small></div>
+            </div>
+          </div>
+
+          <div class="insight" style="margin-top:16px">
+            <div style="font-size:20px">🧭</div>
+            <div><b data-i18n>NEXT, RECOMMENDED FOR YOU</b><p id="lc-next"></p></div>
+          </div>
+
+          <div class="card" id="lc-unlock" style="margin-top:14px;display:none;border-color:rgba(232,167,59,.4)">
+            <div class="row"><div style="font-size:24px">🔓</div>
+              <div><b class="gold-t" style="font-family:var(--disp);font-size:13px" data-i18n>Stage 3 unlocked</b>
+              <div class="sub" style="font-size:12px;margin-top:2px" data-i18n>Historical Crisis Simulations</div></div>
+            </div>
+          </div>
+
+          <button class="btn btn-gold" id="lc-cta" onclick="go('s2-hub')" style="margin-top:16px">Continue journey ›</button>
+          <button class="btn btn-ghost" onclick="go('s2-hub')" style="margin-top:10px" data-i18n>Back to journey</button>
+          <div style="height:24px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 3 · CRISIS SELECT (+ simulation gate)
+           ================================================================== -->
+      <div class="screen has-tab" id="s3-select">
+        <div class="pad" style="padding-top:18px">
+          <span class="stagetag" data-i18n>Stage 3 · Historical Crises</span>
+          <h2 style="margin-top:12px" data-i18n>Choose a crisis</h2>
+
+          <div class="ai" style="margin-top:14px">
+            <div class="av"><div class="robot"><svg viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><circle cx="9" cy="13" r="1.4" fill="#6FE9F2"/><circle cx="15" cy="13" r="1.4" fill="#6FE9F2"/><path d="M12 7V4"/></svg></div></div>
+            <div><b data-i18n>AI RECOMMENDATION</b><p data-i18n>Start with COVID-19 — it best targets the panic-selling weakness I saw in your assessment.</p></div>
+          </div>
+
+          <div id="crisis-cards" style="margin-top:16px"></div>
+
+          <!-- Stage 3 · Investment Simulation gate -->
+          <div class="card sim-gate locked" id="sim-card" onclick="openSimulation()" aria-disabled="true">
+            <div class="row between">
+              <div class="row">
+                <div class="sim-badge" style="width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#123243,#101822);display:grid;place-items:center;font-size:22px">📉</div>
+                <div>
+                  <div style="font-family:var(--disp);font-weight:600;font-size:15px" data-i18n>Investment Simulation</div>
+                  <small style="color:var(--tx2);font-size:11px" data-i18n>Historical market replay · 4 years in minutes</small>
+                </div>
+              </div>
+              <span class="pill teal" id="sim-cta" style="display:none" data-i18n>Play</span>
+              <span class="pill sim-lockpill" id="sim-lock">🔒</span>
+            </div>
+            <div class="sim-lockmsg" id="sim-lockmsg"><span class="lk">🔒</span><span data-i18n>Complete all Historical Crises to unlock Investment Simulation.</span></div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="card" onclick="openMarket()" style="cursor:pointer;border-color:rgba(46,211,160,.35)">
+            <div class="row between">
+              <div class="row">
+                <div style="width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#10322a,#101822);display:grid;place-items:center;font-size:22px">💹</div>
+                <div><div style="font-family:var(--disp);font-weight:600;font-size:15px" data-i18n>Live Market Simulation</div>
+                  <small style="color:var(--tx2);font-size:11px" data-i18n>Buy and sell with virtual money — always open</small></div>
+              </div>
+              <span class="pill teal" data-i18n>Open</span>
+            </div>
+          </div>
+          <div style="height:20px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 3 · LIVE CRISIS DECISION
+           ================================================================== -->
+      <div class="screen has-tab" id="s3-stage">
+        <div class="tophead">
+          <div class="backbtn" onclick="renderCrisisCards();go('s3-select')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
+          <span class="stagetag" data-i18n>Stage 3 · Live decision</span>
+        </div>
+        <div class="pad">
+          <div class="crisis-hero">
+            <div>
+              <h2 id="cr-title" style="font-size:19px">…</h2>
+              <p class="sub" id="cr-hero-sub" style="margin-top:4px;font-size:12.5px"></p>
+            </div>
+          </div>
+
+          <div class="warn" id="cr-warn" style="margin-top:14px">⚠️</div>
+
+          <div class="card" style="margin-top:14px">
+            <div class="eyebrow" id="cr-impact-hd">Market impact</div>
+            <div id="cr-impacts" style="margin-top:8px"></div>
+            <p class="sub" id="cr-source" style="font-size:10.5px;margin-top:10px"></p>
+          </div>
+
+          <div class="insight" style="margin-top:14px">
+            <div style="font-size:20px">📰</div>
+            <div><b data-i18n>📰 Breaking:</b><p id="cr-news"></p></div>
+          </div>
+
+          <div class="timer">
+            <span class="eyebrow" data-i18n>Decision time</span>
+            <div class="bar"><i style="width:60%"></i></div>
+            <b class="mono negc" id="s3-clock">00:45</b>
+          </div>
+
+          <h3 style="margin-top:16px;font-size:15px" data-i18n>What will you do?</h3>
+          <div id="cr-choices" style="margin-top:10px"></div>
+          <div style="height:24px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 3 · AI DEBRIEF
+           ================================================================== -->
+      <div class="screen has-tab" id="s3-debrief">
+        <div class="tophead">
+          <div class="backbtn" onclick="renderCrisisCards();go('s3-select')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
+          <span class="stagetag" data-i18n>Stage 3 · AI Debrief</span>
+        </div>
+        <div class="pad">
+          <div class="card" style="text-align:center;padding:22px">
+            <div style="font-size:42px">🧠</div>
+            <h2 id="s3-verdict" style="margin-top:8px;font-size:18px">…</h2>
+            <p class="sub" style="font-size:11.5px" data-i18n>Decision reviewed</p>
+          </div>
+
+          <div class="ai" style="margin-top:14px">
+            <div class="av"><div class="robot"><svg viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><circle cx="9" cy="13" r="1.4" fill="#6FE9F2"/><circle cx="15" cy="13" r="1.4" fill="#6FE9F2"/><path d="M12 7V4"/></svg></div></div>
+            <div><b data-i18n>IMMEDIATE CONSEQUENCE</b><p id="s3-fbtxt"></p></div>
+          </div>
+
+          <div class="card" style="margin-top:14px">
+            <div class="eyebrow" data-i18n>What actually happened</div>
+            <div id="cr-timeline" style="margin-top:8px"></div>
+            <p class="sub" id="cr-timeline-src" style="font-size:10.5px;margin-top:8px"></p>
+          </div>
+
+          <div class="card" style="margin-top:14px;border-color:rgba(232,167,59,.35)">
+            <div class="row"><div class="badge-big">🛡️</div>
+              <div><b class="gold-t" style="font-family:var(--disp);font-size:13px" data-i18n>Badge: Crisis Survivor</b>
+                <div class="sub" style="font-size:12px;margin-top:2px">+120 XP</div></div>
+            </div>
+          </div>
+
+          <button class="btn btn-gold" id="debrief-continue" onclick="afterCrisis()" style="margin-top:16px" data-i18n>Continue</button>
+          <button class="btn btn-ghost" onclick="renderCrisisCards();go('s3-select')" style="margin-top:10px" data-i18n>Back to crises</button>
+          <div style="height:24px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 3 · INVESTMENT SIMULATION MOUNT
+           ================================================================== -->
+      <div class="screen" id="s3-sim"><div id="sim-root"></div></div>
+
+      <!-- ==================================================================
+           STAGE 4 · AI SCENARIOS
+           ================================================================== -->
+      <div class="screen has-tab" id="s4-home">
+        <div class="pad" style="padding-top:18px">
+          <div class="row between">
+            <div>
+              <div class="eyebrow" data-i18n>Stage 4 · AI-Generated Market</div>
+              <h2 style="margin-top:5px" data-i18n>Live Scenarios</h2>
+            </div>
+            <span class="pill teal" data-i18n>● Live</span>
+          </div>
+
+          <div class="ai" style="margin-top:14px">
+            <div class="av"><div class="robot"><svg viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><circle cx="9" cy="13" r="1.4" fill="#6FE9F2"/><circle cx="15" cy="13" r="1.4" fill="#6FE9F2"/><path d="M12 7V4"/></svg></div></div>
+            <div><b data-i18n>MARKET GENERATION AI</b><p data-i18n>I create a unique market event every round — no two players see the same market. React well and your risk score climbs.</p></div>
+          </div>
+
+          <div class="card" style="margin-top:14px">
+            <div class="eyebrow" data-i18n>Generated scenario</div>
+            <h3 id="sc-headline" style="margin-top:8px;font-size:15.5px">…</h3>
+            <p class="sub" id="sc-desc" style="font-size:12.5px"></p>
+
+            <div class="divider"></div>
+            <div class="row between"><span class="sub" style="margin:0;font-size:12px" data-i18n>Sentiment</span><b class="mono" id="sc-sentlbl">…</b></div>
+            <div class="bar" style="margin-top:8px"><i id="sc-sent" style="width:50%"></i></div>
+
+            <div class="divider"></div>
+            <div class="eyebrow" data-i18n>Simulated market reaction</div>
+            <div id="sc-assets" style="margin-top:8px"></div>
+            <p class="sub" style="font-size:10.5px;margin-top:10px" data-i18n>⚠︎ Fictional training scenario — figures are AI-generated and simulated, not real market data.</p>
+          </div>
+
+          <h3 style="margin-top:16px;font-size:15px" data-i18n>Your decision</h3>
+          <div id="sc-options" style="margin-top:10px"></div>
+
+          <div class="card" id="sc-outcome" style="display:none;margin-top:6px">
+            <div class="eyebrow" data-i18n>Your outcome</div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Profit / Loss</span><b id="oc-pnl" class="mono">—</b></div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Portfolio value</span><b id="oc-val" class="mono">—</b></div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Portfolio impact</span><b id="oc-imp" class="mono">—</b></div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Risk level</span><b id="oc-risk" class="pill">—</b></div>
+          </div>
+
+          <div class="ai" id="sc-fb" style="display:none;margin-top:12px">
+            <div class="av"><div class="robot"><svg viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><circle cx="9" cy="13" r="1.4" fill="#6FE9F2"/><circle cx="15" cy="13" r="1.4" fill="#6FE9F2"/><path d="M12 7V4"/></svg></div></div>
+            <div><b data-i18n>AI MENTOR</b><p id="sc-fbtxt"></p></div>
+          </div>
+
+          <div class="insight" id="sc-lesson" style="display:none;margin-top:12px">
+            <div style="font-size:20px">🎓</div>
+            <div><b data-i18n>INVESTING LESSON</b><p id="sc-lessontxt"></p></div>
+          </div>
+
+          <button class="btn btn-ghost" id="sc-regen" onclick="scRegen()" style="margin-top:14px" data-i18n>↻ Generate new scenario</button>
+          <div style="height:22px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 5 · COACH INSIGHTS
+           ================================================================== -->
+      <div class="screen has-tab" id="s5-insights">
+        <div class="tophead">
+          <div class="backbtn" onclick="go(coachReturn||'s6-home')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
+          <span class="stagetag" data-i18n>Stage 5 · AI Coach</span>
+        </div>
+        <div class="pad">
+          <h2 data-i18n>Coach Insights</h2>
+
+          <div class="row" style="gap:10px;margin-top:14px">
+            <div class="metric" style="flex:1">
+              <div class="v mono" id="ins-decisions">0</div>
+              <small data-i18n>Decisions logged</small>
+            </div>
+            <div class="metric" style="flex:1">
+              <div class="v mono teal-t" id="ins-progress">0%</div>
+              <small data-i18n>Learning progress</small>
+            </div>
+          </div>
+          <div class="bar" style="margin-top:10px"><i id="ins-progbar" style="width:0%"></i></div>
+
+          <div class="ai" style="margin-top:14px">
+            <div class="av"><div class="robot"><svg viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><circle cx="9" cy="13" r="1.4" fill="#6FE9F2"/><circle cx="15" cy="13" r="1.4" fill="#6FE9F2"/><path d="M12 7V4"/></svg></div></div>
+            <div><b data-i18n>PERFORMANCE</b><p id="ins-perf"></p></div>
+          </div>
+
+          <div class="insight" style="margin-top:12px">
+            <div style="font-size:20px">⚠️</div>
+            <div><b data-i18n>MISTAKE PATTERN</b><p id="ins-mistake"></p></div>
+          </div>
+
+          <div class="card" style="margin-top:14px">
+            <div class="eyebrow" data-i18n>Key strengths &amp; watch-areas</div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Strength</span><b class="pos" id="ins-strength">—</b></div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Watch</span><b class="negc" id="ins-watch">—</b></div>
+          </div>
+
+          <button class="btn btn-teal" onclick="openCoach()" style="margin-top:16px" data-i18n>Ask Rise a question</button>
+          <div style="height:24px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 6 · REWARDS
+           ================================================================== -->
+      <div class="screen has-tab" id="s6-home">
+        <div class="pad" style="padding-top:18px">
+          <div class="row between">
+            <div>
+              <div class="eyebrow" data-i18n>Stage 6 · Rewards &amp; Gamification</div>
+              <h2 style="margin-top:5px" data-i18n>You earned rewards!</h2>
+            </div>
+            <div class="gear-btn" onclick="openSettings()">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 8.9 19a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 5 8.9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9.5a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+            </div>
+          </div>
+
+          <div class="rwpills" style="margin-top:14px">
+            <div class="rwp"><b class="mono" id="rw-xp">0</b><small data-i18n>XP</small></div>
+            <div class="rwp"><b class="mono" id="rw-coins">0</b><small data-i18n>Coins</small></div>
+            <div class="rwp"><b class="mono" id="rw-streak">0</b><small>🔥</small></div>
+          </div>
+
+          <div class="insight" style="margin-top:14px">
+            <div style="font-size:20px">🎯</div>
+            <div><b data-i18n>AI-RECOMMENDED CHALLENGE</b><p data-i18n>Your weakest area is risk sizing. Take the "Diversification Master" challenge to close the gap and earn a badge.</p></div>
+          </div>
+
+          <div class="seg" style="margin-top:14px">
+            <button class="on" onclick="showRewardTab('rw-chal',this)" data-i18n>Challenges</button>
+            <button onclick="showRewardTab('rw-mile',this)" data-i18n>Milestones</button>
+          </div>
+
+          <div id="rw-chal"></div>
+          <div id="rw-mile" style="display:none"></div>
+
+          <div class="divider"></div>
+          <div class="eyebrow" data-i18n>Achievement badges</div>
+          <div class="bgrid" id="rw-badges" style="margin-top:12px"></div>
+
+          <div class="card" style="margin-top:16px;cursor:pointer" onclick="openLeaderboard()">
+            <div class="row between">
+              <div><b style="font-family:var(--disp);font-size:13.5px" data-i18n>New · Strategic Leaderboard</b>
+                <div class="sub" style="font-size:11.5px;margin-top:2px" data-i18n>See the Best Strategy Team →</div></div>
+              <span class="pill gold">🏆</span>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:12px;cursor:pointer" onclick="openTeams()">
+            <div class="row between">
+              <div><b style="font-family:var(--disp);font-size:13.5px" data-i18n>Teams &amp; Community</b>
+                <div class="sub" style="font-size:11.5px;margin-top:2px" data-i18n>Create or join a team →</div></div>
+              <span class="pill teal">👥</span>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:12px;cursor:pointer" onclick="go('s7-bank')">
+            <div class="row between">
+              <div><b style="font-family:var(--disp);font-size:13.5px" data-i18n>Stage 7 · Banking loyalty</b>
+                <div class="sub" style="font-size:11.5px;margin-top:2px" data-i18n>Turn achievements into real rewards →</div></div>
+              <span class="pill">🏦</span>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <div class="eyebrow" data-i18n>Start a New Journey</div>
+            <p class="sub" style="font-size:12px" data-i18n>Reset all progress and begin again from the assessment.</p>
+            <button class="btn btn-ghost" onclick="openResetModal()" style="margin-top:10px" data-i18n>Reset Progress</button>
+          </div>
+          <div style="height:20px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STAGE 7 · BANKING LOYALTY (concept)
+           ================================================================== -->
+      <div class="screen has-tab" id="s7-bank">
+        <div class="tophead">
+          <div class="backbtn" onclick="go('s6-home')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
+          <span class="stagetag" data-i18n>Stage 7 · Banking Loyalty</span>
+        </div>
+        <div class="pad">
+          <h2 data-i18n>Concept integration</h2>
+          <p class="sub" data-i18n>Your in-app achievements build a financial-wellness profile that partner banks can reward — turning learning into real-world value.</p>
+
+          <div class="bridge">
+            <div class="b"><div class="ic">📚</div><div data-i18n>Learning</div></div>
+            <div class="arw">→</div>
+            <div class="b"><div class="ic">🏅</div><div data-i18n>achievements</div></div>
+            <div class="arw">→</div>
+            <div class="b"><div class="ic">🏦</div><div data-i18n>Bank loyalty</div></div>
+          </div>
+
+          <div class="chest">
+            <div class="box">🏦</div>
+            <div class="eyebrow" style="margin-top:8px" data-i18n>Your convertible balance</div>
+            <h2 style="margin-top:6px"><span class="mono" id="bank-points">0</span> <span data-i18n>Bank Points</span></h2>
+            <p class="sub" style="font-size:11.5px" data-i18n>≈ SAR 24.50 in partner rewards</p>
+          </div>
+
+          <div class="card" style="margin-top:14px">
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Cashback</span><b class="pos" data-i18n>SAR 24 to your account</b></div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Reward points</span><b class="teal-t" data-i18n>Transfer to bank loyalty program</b></div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Customer benefits</span><b class="gold-t" data-i18n>Fee waivers · premium perks</b></div>
+          </div>
+
+          <div class="insight" style="margin-top:14px">
+            <div style="font-size:20px">💡</div>
+            <div><b data-i18n>WHY BANKS CARE</b><p data-i18n>A financially literate, risk-aware customer is a lower-risk, higher-value one. Learning data becomes a rewardable signal.</p></div>
+          </div>
+
+          <button class="btn btn-ghost" onclick="toast(tr('Concept only — no real redemption in this educational simulation.'))" style="margin-top:16px" data-i18n>Redeem (concept)</button>
+          <div style="height:24px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           STRATEGIC LEADERBOARD
+           ================================================================== -->
+      <div class="screen has-tab" id="s8-leader">
+        <div class="tophead">
+          <div class="backbtn" onclick="go('s6-home')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
+          <span class="stagetag" data-i18n>Strategic Leaderboard</span>
+        </div>
+        <div class="pad">
+          <div class="row between">
+            <h2 data-i18n>Team rankings</h2>
+            <span class="pill" data-i18n>Score · Profit · Risk</span>
+          </div>
+
+          <div class="card" style="margin-top:14px;border-color:rgba(232,167,59,.4)">
+            <div class="row between">
+              <div class="row">
+                <div class="badge-big">🏆</div>
+                <div>
+                  <div class="eyebrow" data-i18n>Best Strategy Team</div>
+                  <h3 id="lb-best-name" style="margin-top:4px;font-size:16px">—</h3>
+                </div>
+              </div>
+              <b class="mono gold-t" id="lb-best-score" style="font-size:22px">0</b>
+            </div>
+            <div class="divider"></div>
+            <div class="eyebrow" data-i18n>WHY THEY LEAD</div>
+            <p class="sub" id="lb-best-why" style="font-size:12px;text-align:left"></p>
+          </div>
+
+          <div id="lb-list" style="margin-top:14px"></div>
+
+          <div class="insight" id="lb-insight" style="display:none;margin-top:12px">
+            <div style="font-size:20px">📈</div>
+            <div><b data-i18n>RANK-CHANGE INSIGHT</b><p id="lb-insight-txt"></p></div>
+          </div>
+
+          <div class="card" style="margin-top:14px">
+            <div class="eyebrow" data-i18n>HOW RANKING WORKS</div>
+            <p class="sub" style="font-size:11.5px" data-i18n>Rank = Strategic Score (0–100), a blend of risk management, diversification, consistency, crisis response, investment logic, and profit. Profit is only 10% — smart, disciplined teams can beat higher-profit ones.</p>
+          </div>
+
+          <p class="sub" style="font-size:10.5px;margin-top:12px" data-i18n>⚠︎ Team names and scores are illustrative sample data to demonstrate the Strategic Score system — not real teams or real financial results.</p>
+          <button class="btn btn-ghost" onclick="openTeams()" style="margin-top:12px" data-i18n>Teams &amp; Community</button>
+          <div style="height:24px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           MARKET · ASSET LIST   (backend-driven investment simulation)
+           ================================================================== -->
+      <div class="screen has-tab" id="s10-market">
+        <div class="pad" style="padding-top:18px">
+          <div class="row between">
+            <div>
+              <div class="eyebrow" data-i18n>Investment Simulation</div>
+              <h2 style="margin-top:5px" data-i18n>Market</h2>
+            </div>
+            <span class="pill teal" id="mk-status">● …</span>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <div class="row between">
+              <div>
+                <div class="eyebrow" data-i18n>Virtual balance</div>
+                <h2 class="mono" id="mk-balance" style="margin-top:4px">—</h2>
+              </div>
+              <div style="text-align:right">
+                <div class="eyebrow" data-i18n>Net worth</div>
+                <h2 class="mono teal-t" id="mk-networth" style="margin-top:4px">—</h2>
+              </div>
+            </div>
+            <div class="divider" style="margin:12px 0"></div>
+            <div class="row between">
+              <span class="sub" style="margin:0;font-size:12px" data-i18n>Profit / Loss</span>
+              <b class="mono" id="mk-pl">—</b>
+            </div>
+          </div>
+
+          <div class="card mk-event" id="mk-event" style="margin-top:12px;display:none">
+            <div class="row between">
+              <div class="row">
+                <div id="mk-event-icon" style="font-size:24px">📰</div>
+                <div>
+                  <b id="mk-event-name" style="font-family:var(--disp);font-size:13.5px">—</b>
+                  <div class="sub" id="mk-event-desc" style="font-size:11.5px;margin-top:2px"></div>
+                </div>
+              </div>
+              <span class="pill" id="mk-event-time">—</span>
+            </div>
+          </div>
+
+          <div class="row between" style="margin-top:16px">
+            <div class="eyebrow" data-i18n>Assets</div>
+            <button class="pill" onclick="refreshMarket(true)" data-i18n>↻ Refresh</button>
+          </div>
+          <div id="mk-assets" style="margin-top:10px"></div>
+
+          <div class="card" style="margin-top:14px">
+            <div class="eyebrow" data-i18n>Educational market events</div>
+            <p class="sub" style="font-size:11.5px" data-i18n>The backend generates market events on a timer. You can also run one now to see how each asset type reacts.</p>
+            <select id="mk-event-pick" class="auth-input" style="margin-top:10px"></select>
+            <button class="btn btn-ghost" id="mk-run-event" onclick="triggerMarketEvent()" style="margin-top:10px" data-i18n>Run market event</button>
+          </div>
+
+          <p class="sub" style="font-size:10.5px;margin-top:12px" id="mk-disclaimer"></p>
+          <div style="height:22px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           MARKET · ASSET DETAIL + BUY / SELL
+           ================================================================== -->
+      <div class="screen has-tab" id="s10-asset">
+        <div class="tophead">
+          <div class="backbtn" onclick="openMarket()"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
+          <span class="stagetag" data-i18n>Asset detail</span>
+        </div>
+        <div class="pad">
+          <div class="card">
+            <div class="row between">
+              <div class="row">
+                <div id="as-icon" style="width:46px;height:46px;border-radius:14px;background:rgba(63,193,214,.15);display:grid;place-items:center;font-size:23px">📈</div>
+                <div>
+                  <h2 id="as-name" style="font-size:17px">…</h2>
+                  <small style="color:var(--tx2);font-size:11px"><span id="as-symbol">—</span> · <span id="as-type">—</span></small>
+                </div>
+              </div>
+              <div style="text-align:right">
+                <b class="mono" id="as-price" style="font-size:19px">—</b>
+                <div class="mono" id="as-change" style="font-size:11.5px">—</div>
+              </div>
+            </div>
+            <div id="as-spark" style="margin-top:12px"></div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Risk level</span><b id="as-risk" class="pill">—</b></div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Expected return</span><b class="mono teal-t" id="as-return">—</b></div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Volatility</span><b class="mono" id="as-vol">—</b></div>
+          </div>
+
+          <p class="sub" id="as-desc" style="margin-top:12px"></p>
+
+          <div class="card" id="as-holding" style="margin-top:12px;display:none">
+            <div class="eyebrow" data-i18n>Your holding</div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Quantity</span><b class="mono" id="as-h-qty">—</b></div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Average purchase price</span><b class="mono" id="as-h-avg">—</b></div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Current value</span><b class="mono" id="as-h-val">—</b></div>
+            <div class="impact"><span style="color:var(--tx2)" data-i18n>Profit / Loss</span><b class="mono" id="as-h-pl">—</b></div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <div class="row between">
+              <div class="eyebrow" data-i18n>Virtual balance</div>
+              <b class="mono" id="as-balance">—</b>
+            </div>
+            <label class="auth-label" style="margin-top:12px" for="as-qty" data-i18n>Quantity</label>
+            <input class="auth-input" id="as-qty" type="number" min="0" step="any" value="10" oninput="updateOrderPreview()">
+            <div class="seg" style="margin-top:10px">
+              <button onclick="setQtyPreset(0.25)">25%</button>
+              <button onclick="setQtyPreset(0.5)">50%</button>
+              <button onclick="setQtyPreset(1)" data-i18n>Max</button>
+            </div>
+            <div class="row between" style="margin-top:8px">
+              <span class="sub" style="margin:0;font-size:12px" data-i18n>Order value</span>
+              <b class="mono" id="as-order-total">—</b>
+            </div>
+            <div class="auth-err" id="as-err" aria-live="polite"></div>
+            <div class="row" style="gap:10px;margin-top:6px">
+              <button class="btn btn-teal" id="as-buy" onclick="doBuy()" data-i18n>Buy</button>
+              <button class="btn btn-ghost" id="as-sell" onclick="doSell()" data-i18n>Sell</button>
+            </div>
+          </div>
+
+          <button class="btn btn-ghost" onclick="openPortfolio()" style="margin-top:12px" data-i18n>View portfolio</button>
+          <div style="height:24px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           PORTFOLIO
+           ================================================================== -->
+      <div class="screen has-tab" id="s10-portfolio">
+        <div class="tophead">
+          <div class="backbtn" onclick="openMarket()"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
+          <span class="stagetag" data-i18n>Portfolio</span>
+        </div>
+        <div class="pad">
+          <div class="card">
+            <div class="eyebrow" data-i18n>Net worth</div>
+            <h1 class="mono" id="pf-networth" style="margin-top:6px;font-size:28px">—</h1>
+            <div class="row between" style="margin-top:8px">
+              <span class="sub" style="margin:0;font-size:12px" data-i18n>Profit / Loss</span>
+              <b class="mono" id="pf-pl">—</b>
+            </div>
+            <div class="divider"></div>
+            <div class="row between"><span class="sub" style="margin:0;font-size:12px" data-i18n>Cash</span><b class="mono" id="pf-cash">—</b></div>
+            <div class="row between" style="margin-top:6px"><span class="sub" style="margin:0;font-size:12px" data-i18n>Invested</span><b class="mono" id="pf-invested">—</b></div>
+            <div class="row between" style="margin-top:6px"><span class="sub" style="margin:0;font-size:12px" data-i18n>Diversification</span><b class="mono teal-t" id="pf-div">—</b></div>
+            <div class="bar" style="margin-top:8px"><i id="pf-divbar" style="width:0%"></i></div>
+          </div>
+
+          <div class="eyebrow" style="margin-top:16px" data-i18n>Holdings</div>
+          <div id="pf-holdings" style="margin-top:10px"></div>
+
+          <div class="eyebrow" style="margin-top:16px" data-i18n>Allocation</div>
+          <div id="pf-alloc" style="margin-top:10px"></div>
+
+          <div class="row between" style="margin-top:16px">
+            <div class="eyebrow" data-i18n>Transactions</div>
+            <span class="pill" id="pf-txcount">0</span>
+          </div>
+          <div id="pf-tx" style="margin-top:10px"></div>
+
+          <button class="btn btn-teal" onclick="openMarket()" style="margin-top:14px" data-i18n>Back to market</button>
+          <div style="height:24px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           TEAMS / COMMUNITY
+           ================================================================== -->
+      <div class="screen has-tab" id="s11-teams">
+        <div class="tophead">
+          <div class="backbtn" onclick="go('s6-home')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
+          <span class="stagetag" data-i18n>Teams &amp; Community</span>
+        </div>
+        <div class="pad">
+          <div class="card" id="tm-mine" style="display:none">
+            <div class="eyebrow" data-i18n>Your team</div>
+            <h2 id="tm-mine-name" style="margin-top:6px;font-size:18px">—</h2>
+            <div class="row between" style="margin-top:8px">
+              <span class="sub" style="margin:0;font-size:12px" data-i18n>Strategic Score</span>
+              <b class="mono gold-t" id="tm-mine-score">0</b>
+            </div>
+            <div id="tm-mine-members" style="margin-top:10px"></div>
+            <button class="btn btn-ghost" id="tm-leave" onclick="leaveTeam()" style="margin-top:12px" data-i18n>Leave team</button>
+          </div>
+
+          <div class="card" id="tm-create" style="margin-top:12px">
+            <div class="eyebrow" data-i18n>Create a team</div>
+            <label class="auth-label" style="margin-top:10px" for="tm-name" data-i18n>Team name</label>
+            <input class="auth-input" id="tm-name" type="text" maxlength="60" placeholder="e.g. Balanced Builders">
+            <label class="auth-label" style="margin-top:10px" for="tm-desc" data-i18n>Description</label>
+            <input class="auth-input" id="tm-desc" type="text" maxlength="200" placeholder="Optional">
+            <div class="auth-err" id="tm-err" aria-live="polite"></div>
+            <button class="btn btn-gold" id="tm-create-btn" onclick="createTeam()" style="margin-top:6px" data-i18n>Create team</button>
+          </div>
+
+          <div class="eyebrow" style="margin-top:16px" data-i18n>All teams</div>
+          <div id="tm-list" style="margin-top:10px"></div>
+
+          <p class="sub" style="font-size:10.5px;margin-top:12px" id="tm-disclaimer"></p>
+          <div style="height:24px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           SETTINGS
+           ================================================================== -->
+      <div class="screen has-tab" id="s9-settings">
+        <div class="tophead">
+          <div class="backbtn" onclick="closeSettings()"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
+          <span class="stagetag" data-i18n>Settings</span>
+        </div>
+        <div class="pad">
+          <h2 data-i18n>Settings</h2>
+
+          <div class="eyebrow" style="margin-top:16px" data-i18n>Account</div>
+          <div class="card set-row" style="margin-top:10px">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(110,139,255,.16)">👤</div>
+              <div style="flex:1">
+                <div class="set-t" id="set-name">—</div>
+                <div class="set-d" id="set-email">—</div>
+              </div>
+            </div>
+          </div>
+          <div class="card set-row" id="set-signout" onclick="signOut()">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(240,78,107,.16)">↩︎</div>
+              <div style="flex:1"><div class="set-t" data-i18n>Sign out</div><div class="set-d" data-i18n>Return to the sign-in screen.</div></div>
+              <div class="set-chev">›</div>
+            </div>
+          </div>
+
+          <div class="eyebrow" style="margin-top:16px" data-i18n>Preferences</div>
+
+          <div class="card set-row" onclick="openLangScreen()" style="margin-top:10px">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(47,217,230,.16)">🌐</div>
+              <div style="flex:1"><div class="set-t" data-i18n>Language</div><div class="set-d" data-i18n>Change the application language.</div></div>
+              <div class="set-chev" id="set-lang-val">English</div>
+            </div>
+          </div>
+
+          <div class="card set-row" onclick="togglePref('notif')">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(232,167,59,.16)">🔔</div>
+              <div style="flex:1"><div class="set-t" data-i18n>Notifications</div><div class="set-d" data-i18n>Learning reminders and streak alerts.</div></div>
+              <div class="switch on" id="sw-notif"><i></i></div>
+            </div>
+          </div>
+
+          <div class="card set-row" onclick="togglePref('companion')">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(47,217,230,.16)">🤖</div>
+              <div style="flex:1"><div class="set-t" data-i18n>Companion Panel</div><div class="set-d" data-i18n>Floating AI Coach shortcut button.</div></div>
+              <div class="switch on" id="sw-companion"><i></i></div>
+            </div>
+          </div>
+
+          <div class="card set-row" onclick="togglePref('reduceMotion')">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(157,123,255,.16)">🎞️</div>
+              <div style="flex:1"><div class="set-t" data-i18n>Reduced motion</div><div class="set-d" data-i18n>Minimize animations and transitions.</div></div>
+              <div class="switch" id="sw-reduceMotion"><i></i></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:12px">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(110,139,255,.16)">🔤</div>
+              <div style="flex:1"><div class="set-t" data-i18n>Text size</div><div class="set-d" data-i18n>Adjust reading size for comfort.</div></div>
+            </div>
+            <div class="seg" id="seg-tsz" style="margin-top:12px">
+              <button class="sm" data-sz="sm" onclick="setTextSize('sm')">A</button>
+              <button class="md on" data-sz="md" onclick="setTextSize('md')">A</button>
+              <button class="lg" data-sz="lg" onclick="setTextSize('lg')">A</button>
+            </div>
+          </div>
+
+          <div class="eyebrow" style="margin-top:16px" data-i18n>Support &amp; Feedback</div>
+          <div class="card set-row" onclick="contactSupport()" style="margin-top:10px">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(46,211,160,.16)">💬</div>
+              <div style="flex:1"><div class="set-t" data-i18n>Contact support</div><div class="set-d" data-i18n>Get help with the app.</div></div>
+              <div class="set-chev">›</div>
+            </div>
+          </div>
+          <div class="card set-row" onclick="sendFeedback()">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(63,193,214,.16)">✍️</div>
+              <div style="flex:1"><div class="set-t" data-i18n>Send feedback</div><div class="set-d" data-i18n>Share ideas to improve Risk &amp; Rise.</div></div>
+              <div class="set-chev">›</div>
+            </div>
+          </div>
+
+          <div class="eyebrow" style="margin-top:16px" data-i18n>About &amp; Legal</div>
+
+          <div class="card set-acc" onclick="toggleAcc('about',this)" style="margin-top:10px">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(110,139,255,.16)">ℹ️</div>
+              <div style="flex:1"><div class="set-t" data-i18n>About Risk &amp; Rise</div><div class="set-d" data-i18n>Platform, mission, and purpose.</div></div>
+              <div class="set-chev acc-arrow">›</div>
+            </div>
+            <div class="acc-body">
+              <p class="sub" data-i18n>Risk &amp; Rise is an AI-powered investment education platform. It turns learning into a guided journey — a personalized skill assessment, interactive lessons, historical crisis simulations, and AI-generated market scenarios, with an AI coach alongside you at every step.</p>
+              <p class="sub" data-i18n>Our mission is to make sound investing knowledge accessible to everyone, so people can make calmer, better-informed money decisions. Our vision is a generation of financially confident individuals who understand risk before real money is ever involved.</p>
+            </div>
+          </div>
+
+          <div class="card set-acc" onclick="toggleAcc('privacy',this)">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(46,211,160,.16)">🔒</div>
+              <div style="flex:1"><div class="set-t" data-i18n>Privacy Policy</div><div class="set-d" data-i18n>How your data is handled.</div></div>
+              <div class="set-chev acc-arrow">›</div>
+            </div>
+            <div class="acc-body">
+              <p class="sub" data-i18n>What we store: your account, language preference, assessment result, learning path, XP, coins, rewards, virtual portfolio, transactions and settings. All of it is kept to personalize your journey and to let you continue on any device.</p>
+              <p class="sub" data-i18n>How progress is saved: your data is stored in the Risk &amp; Rise PostgreSQL database behind an authenticated REST API. Passwords are hashed and never stored in plain text. As an educational prototype, this is a simplified placeholder policy, not a legal document.</p>
+            </div>
+          </div>
+
+          <div class="card set-acc" onclick="toggleAcc('terms',this)">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(232,167,59,.16)">📄</div>
+              <div style="flex:1"><div class="set-t" data-i18n>Terms &amp; Conditions</div><div class="set-d" data-i18n>Educational use and disclaimers.</div></div>
+              <div class="set-chev acc-arrow">›</div>
+            </div>
+            <div class="acc-body">
+              <p class="sub" data-i18n>Educational use: Risk &amp; Rise is provided as a prototype for learning and personal development only. All lessons, crises, scenarios, figures, teams, and coaching are educational simulations.</p>
+              <p class="sub" data-i18n>No financial advice: nothing in the app constitutes financial, investment, or legal advice. Always consult a licensed professional before making real financial decisions.</p>
+              <p class="sub" data-i18n>Your responsibilities: use the app lawfully, keep your device secure, and treat all in-app portfolios, currency, and rewards as virtual and non-transferable with no real-world monetary value.</p>
+            </div>
+          </div>
+
+          <div class="card set-row" onclick="openResetModal()">
+            <div class="row">
+              <div class="set-ic" style="background:rgba(240,78,107,.16)">↺</div>
+              <div style="flex:1"><div class="set-t" data-i18n>Reset Progress</div><div class="set-d" data-i18n>Start a new learning journey.</div></div>
+              <div class="set-chev">›</div>
+            </div>
+          </div>
+
+          <p class="sub" style="text-align:center;font-size:11px;margin-top:18px" data-i18n>Risk &amp; Rise · Prototype v3</p>
+          <div style="height:24px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           LANGUAGE
+           ================================================================== -->
+      <div class="screen has-tab" id="s9-lang">
+        <div class="tophead">
+          <div class="backbtn" onclick="go('s9-settings')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
+          <span class="stagetag" data-i18n>Language</span>
+        </div>
+        <div class="pad">
+          <h2 data-i18n>Choose your language</h2>
+          <p class="sub" data-i18n>The entire app updates immediately and your choice is saved for next time.</p>
+          <div class="langpick">
+            <button class="langopt" data-lang="en" onclick="chooseLang('en')"><span class="lt">English</span><span class="lc">✓</span></button>
+            <button class="langopt" data-lang="ar" onclick="chooseLang('ar')"><span class="lt" style="font-family:'Noto Kufi Arabic',sans-serif">العربية</span><span class="lc">✓</span></button>
+          </div>
+          <div style="height:24px"></div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           TAB BAR
+           ================================================================== -->
+      <div class="tabbar" id="tabbar" style="display:none">
+        <div class="tab on" id="t-learn" onclick="tabGo('t-learn','s2-hub',2)">
+          <svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5A1.5 1.5 0 0 0 20 18.5z"/></svg>
+          <span data-i18n>Learn</span>
+        </div>
+        <div class="tab locked" id="t-crises" onclick="tabGo('t-crises','s3-select',3)">
+          <span class="lock">🔒</span>
+          <svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 4-7 5 6"/><path d="M3 20h18"/></svg>
+          <span data-i18n>Crises</span>
+        </div>
+        <div class="tab center" id="t-market" onclick="openMarket()">
+          <div class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V9M10 18V5M16 18v-6M22 18H2"/></svg></div>
+          <span data-i18n>Invest</span>
+        </div>
+        <div class="tab locked" id="t-scen" onclick="tabGo('t-scen','s4-home',4)">
+          <span class="lock">🔒</span>
+          <svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>
+          <span data-i18n>Scenarios</span>
+        </div>
+        <div class="tab" id="t-reward" onclick="openRewards()">
+          <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/></svg>
+          <span data-i18n>Rewards</span>
+        </div>
+      </div>
+
+      <!-- coach FAB -->
+      <div class="coach-fab" id="coachfab" onclick="openCoach()" style="display:none">
+        <span class="dot">1</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="7" width="18" height="13" rx="4"/><circle cx="9" cy="13.5" r="1.6" fill="#6FE9F2"/>
+          <circle cx="15" cy="13.5" r="1.6" fill="#6FE9F2"/><path d="M12 7V3.5"/><circle cx="12" cy="2.6" r="1.4" fill="#6FE9F2"/>
+        </svg>
+      </div>
+
+      <!-- ==================================================================
+           AI COACH OVERLAY
+           ================================================================== -->
+      <div class="overlay" id="coachOv">
+        <div class="sheet">
+          <div class="sheet-hd">
+            <div class="robot"><svg viewBox="0 0 24 24" fill="none" stroke="#6FE9F2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><circle cx="9" cy="13" r="1.4" fill="#6FE9F2"/><circle cx="15" cy="13" r="1.4" fill="#6FE9F2"/><path d="M12 7V4"/></svg></div>
+            <div>
+              <b style="font-family:var(--disp);font-size:13.5px" data-i18n>Rise · Stage 5 Coach</b>
+              <div class="row" style="gap:6px;margin-top:2px">
+                <span class="online"></span>
+                <small style="color:var(--tx2);font-size:10.5px" data-i18n>AI Investment Advisor · Online</small>
+              </div>
+            </div>
+            <button class="sheet-close" onclick="closeOverlay('coachOv')">✕</button>
+          </div>
+
+          <div class="chat" id="chat">
+            <div class="msg ai" data-i18n>Hi, I'm Rise. I follow you through every stage — I analyze your decisions, explain mistakes, measure your risk, and track progress. Ask me anything.</div>
+          </div>
+
+          <div class="qbtns"></div>
+
+          <div class="row" style="padding:0 18px 10px;gap:8px">
+            <input class="auth-input" id="coach-input" placeholder="Ask Rise a question…"
+                   onkeydown="if(event.key==='Enter')askCoach()" style="flex:1;padding:11px 13px">
+            <button class="btn btn-teal" id="coach-send" onclick="askCoach()" style="width:auto;padding:11px 16px">➤</button>
+          </div>
+
+          <p class="sub" style="padding:0 18px 14px;font-size:10.5px;margin:0" id="coach-disclaimer"></p>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           RESET CONFIRMATION
+           ================================================================== -->
+      <div class="overlay" id="resetOv">
+        <div class="sheet">
+          <div class="sheet-hd">
+            <div style="font-size:22px">↺</div>
+            <b style="font-family:var(--disp);font-size:14px" data-i18n>Reset all progress?</b>
+            <button class="sheet-close" onclick="closeOverlay('resetOv')">✕</button>
+          </div>
+          <div class="pad" style="padding:16px 18px">
+            <p class="sub" style="margin-top:0" data-i18n>Are you sure you want to reset all progress? This will remove XP, coins, assessment results, unlocked stages, previous decisions, and learning progress.</p>
+            <button class="btn btn-gold" onclick="confirmReset()" style="margin-top:12px" data-i18n>Yes, reset everything</button>
+            <button class="btn btn-ghost" onclick="closeOverlay('resetOv')" style="margin-top:10px" data-i18n>Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+
+      </div><!-- /#app -->
+    </div><!-- /.screen-wrap -->
+  </div><!-- /.phone -->
+
+  <div class="controls">
+    <button onclick="startSplash()" data-i18n>↺ Restart (clears saved data)</button>
+    <button onclick="openSettings()" data-i18n>Settings</button>
+    <button onclick="openMarket()" data-i18n>Market</button>
+    <button onclick="openPortfolio()" data-i18n>Portfolio</button>
+    <button onclick="openTeams()" data-i18n>Teams</button>
+  </div>
+
+  <p class="sub" style="max-width:420px;text-align:center;font-size:11px" id="global-disclaimer">
+    Risk &amp; Rise is an educational investment simulation. All balances, prices, portfolios and market
+    events are virtual and generated by the simulation — they are not real market data and are not financial advice.
+  </p>
+
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

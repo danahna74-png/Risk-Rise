@@ -1,0 +1,1047 @@
+openapi: 3.0.3
+info:
+  title: Risk & Rise API
+  version: 1.0.0
+  description: |
+    REST API for **Risk & Rise**, an educational investment simulation.
+
+    All balances, prices, portfolios, transactions and market events returned by
+    this API are **simulated**. They are not real market data, no real money is
+    involved, and nothing returned here is financial advice.
+  license:
+    name: Educational prototype
+
+servers:
+  - url: http://localhost:4000
+    description: Local development
+
+tags:
+  - name: Health
+  - name: Auth
+  - name: Profile
+  - name: Assessment
+  - name: Assets
+  - name: Portfolio
+  - name: Market
+  - name: Learning
+  - name: Simulation
+  - name: Gamification
+  - name: Teams
+  - name: AI Coach
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Lang:
+      name: lang
+      in: query
+      schema: { type: string, enum: [en, ar], default: en }
+      description: Response language.
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: INSUFFICIENT_FUNDS }
+            message: { type: string, example: "Not enough virtual balance." }
+            details: { type: object, additionalProperties: true }
+
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        is_demo: { type: boolean }
+        created_at: { type: string, format: date-time }
+        auth_provider: { type: string, enum: [password, google, apple] }
+        email_verified: { type: boolean }
+        avatar_url: { type: string, nullable: true }
+
+    Profile:
+      type: object
+      properties:
+        user_id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        risk_level: { type: string, nullable: true, enum: [conservative, moderate, aggressive, null] }
+        investment_experience: { type: string, enum: [beginner, intermediate, advanced] }
+        financial_goal: { type: string }
+        preferred_language: { type: string, enum: [en, ar] }
+        xp: { type: integer }
+        coins: { type: integer }
+        streak: { type: integer }
+        virtual_balance: { type: number, description: Virtual money only. }
+        starting_balance: { type: number }
+        decisions: { type: integer }
+
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string }
+        user: { $ref: '#/components/schemas/User' }
+        profile: { $ref: '#/components/schemas/Profile' }
+
+    Asset:
+      type: object
+      properties:
+        id: { type: integer }
+        symbol: { type: string, example: TASI }
+        name: { type: string }
+        name_en: { type: string }
+        name_ar: { type: string }
+        type: { type: string, enum: [stocks, real_estate, gold, energy, sukuk, bonds, funds, cash] }
+        price: { type: number }
+        base_price: { type: number }
+        change_pct: { type: number }
+        risk_level: { type: string, enum: [low, medium, high] }
+        expected_return: { type: number }
+        volatility: { type: number }
+        description: { type: string }
+        icon: { type: string }
+
+    Holding:
+      type: object
+      properties:
+        asset_id: { type: integer }
+        symbol: { type: string }
+        name: { type: string }
+        type: { type: string }
+        quantity: { type: number }
+        average_price: { type: number }
+        current_price: { type: number }
+        cost_basis: { type: number }
+        current_value: { type: number }
+        profit_loss: { type: number }
+        profit_loss_pct: { type: number }
+        realized_pl: { type: number }
+
+    Portfolio:
+      type: object
+      properties:
+        cash: { type: number }
+        virtual_balance: { type: number }
+        starting_balance: { type: number }
+        holdings_value: { type: number }
+        invested_cost: { type: number }
+        net_worth: { type: number }
+        unrealised_pl: { type: number }
+        total_profit_loss: { type: number }
+        total_profit_loss_pct: { type: number }
+        diversification_score: { type: integer, minimum: 0, maximum: 100 }
+        distinct_asset_types: { type: integer }
+        holdings:
+          type: array
+          items: { $ref: '#/components/schemas/Holding' }
+        disclaimer: { type: string }
+
+    Transaction:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [BUY, SELL] }
+        asset_id: { type: integer }
+        symbol: { type: string }
+        quantity: { type: number }
+        price: { type: number }
+        total: { type: number }
+        realized_pl: { type: number }
+        timestamp: { type: string, format: date-time }
+
+    TradeRequest:
+      type: object
+      properties:
+        asset_id: { type: integer }
+        quantity: { type: number, exclusiveMinimum: 0 }
+        amount: { type: number, description: "BUY only — buy by cash value instead of quantity." }
+        lang: { type: string, enum: [en, ar] }
+      required: [asset_id]
+
+    MarketEvent:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, example: rate_hike }
+        name: { type: string }
+        description: { type: string }
+        severity: { type: string, enum: [low, moderate, high, severe] }
+        icon: { type: string }
+        affected_asset_types:
+          type: array
+          items: { type: string }
+        price_impact:
+          type: object
+          additionalProperties: { type: number }
+          description: Total percentage impact per asset type across the event window.
+        duration_seconds: { type: integer }
+        seconds_remaining: { type: integer }
+        active: { type: boolean }
+
+    MarketStatus:
+      type: object
+      properties:
+        status: { type: string, enum: [open, closed, paused] }
+        is_open: { type: boolean }
+        tick: { type: integer }
+        tick_seconds: { type: integer }
+        next_tick_in: { type: integer }
+        assets_tracked: { type: integer }
+        active_event:
+          allOf: [{ $ref: '#/components/schemas/MarketEvent' }]
+          nullable: true
+        disclaimer: { type: string }
+
+    AssessmentResult:
+      type: object
+      properties:
+        id: { type: integer }
+        score: { type: integer, minimum: 0, maximum: 100 }
+        risk_awareness: { type: integer, minimum: 0, maximum: 100 }
+        risk_profile: { type: string, enum: [conservative, moderate, aggressive] }
+        risk_profile_label: { type: string }
+        investment_profile: { type: string, enum: [Beginner, Intermediate, Advanced] }
+        note: { type: string }
+        competencies: { type: object, additionalProperties: { type: integer } }
+        dimensions: { type: object, additionalProperties: true }
+        journey:
+          type: array
+          items: { type: integer }
+          description: Personalised order of the five core lessons.
+        strength: { type: object }
+        watch: { type: object }
+
+    Lesson:
+      type: object
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        topic: { type: string }
+        title: { type: string }
+        icon: { type: string }
+        head: { type: string }
+        body: { type: string }
+        personal: { type: string }
+        exercise_prompt: { type: string }
+        xp_reward: { type: integer }
+        coin_reward: { type: integer }
+        completed: { type: boolean }
+
+    Team:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        is_sample: { type: boolean, description: Illustrative demonstration team. }
+        members: { type: integer }
+        is_member: { type: boolean }
+        rank: { type: integer }
+        score: { type: integer, description: Strategic Score 0–100. }
+        breakdown:
+          type: object
+          properties:
+            risk: { type: integer }
+            diversification: { type: integer }
+            consistency: { type: integer }
+            crisis_response: { type: integer }
+            investment_logic: { type: integer }
+            profit: { type: integer }
+        pnl_pct: { type: number }
+        risk_pct: { type: integer }
+
+    CoachResponse:
+      type: object
+      properties:
+        question: { type: string }
+        answer: { type: string }
+        language: { type: string, enum: [en, ar] }
+        source: { type: string, enum: [ai, fallback] }
+        note: { type: string, nullable: true }
+        is_licensed_advice: { type: boolean, enum: [false] }
+        disclaimer: { type: string }
+        context_used: { type: object, additionalProperties: true }
+
+  responses:
+    BadRequest:
+      description: Validation failed.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthorized:
+      description: Missing, invalid or expired token.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: Not allowed.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: Resource not found.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Conflict:
+      description: Conflicting state.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unprocessable:
+      description: Valid request the simulation cannot satisfy.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    RateLimited:
+      description: Too many requests.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      security: []
+      summary: Service and database health
+      responses:
+        '200': { description: Healthy }
+        '503': { description: Database unavailable }
+
+  /api:
+    get:
+      tags: [Health]
+      security: []
+      summary: API metadata and route list
+      responses:
+        '200': { description: OK }
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Create an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 6 }
+                preferred_language: { type: string, enum: [en, ar] }
+                investment_experience: { type: string, enum: [beginner, intermediate, advanced] }
+      responses:
+        '201':
+          description: Account created
+          content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Signed in
+          content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Sign out (client discards the stateless token)
+      responses:
+        '200': { description: OK }
+
+  /api/auth/providers:
+    get:
+      tags: [Auth]
+      security: []
+      summary: Which sign-in methods this deployment offers (public values only)
+      responses:
+        '200': { description: OK }
+
+  /api/auth/google:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Sign in with Google (ID token verified server-side)
+      description: |
+        The browser obtains an ID token from Google Identity Services and posts
+        it here. The server verifies the RS256 signature against Google's JWKS
+        and enforces `iss`, `aud` (= GOOGLE_CLIENT_ID), `exp` and `nonce` before
+        trusting any claim. Issues the same JWT as password sign-in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credential]
+              properties:
+                credential: { type: string, description: Google ID token. }
+                nonce: { type: string }
+      responses:
+        '200':
+          description: Signed in to an existing account
+          content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } }
+        '201': { description: Account created from the Google identity }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: The provider did not verify an email that already belongs to an account.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { description: Google could not be reached to verify the token. }
+
+  /api/auth/forgot-password:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Begin a password reset
+      description: |
+        Always returns the same body whether or not the address has an account,
+        so it cannot be used to enumerate users. A 32-byte random token is
+        emailed; only its SHA-256 digest is stored, with a one-hour expiry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                lang: { type: string, enum: [en, ar] }
+      responses:
+        '200':
+          description: Accepted (identical for known and unknown addresses)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  message: { type: string }
+                  dev_reset_link:
+                    type: string
+                    description: Development only, when no SMTP is configured. Never in production.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { description: The reset email could not be sent. }
+
+  /api/auth/reset-password:
+    get:
+      tags: [Auth]
+      security: []
+      summary: Check whether a reset link is still usable
+      parameters:
+        - { name: token, in: query, required: true, schema: { type: string, minLength: 64, maxLength: 64 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid: { type: boolean }
+                  reason: { type: string, nullable: true, enum: [expired, unknown, malformed, null] }
+    post:
+      tags: [Auth]
+      security: []
+      summary: Redeem a reset token and set a new password
+      description: |
+        Single use — the token is cleared in the same transaction that writes the
+        new bcrypt hash. `token_version` is incremented, invalidating every JWT
+        issued before the reset. The user is signed in with a fresh token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string, minLength: 64, maxLength: 64 }
+                password: { type: string, minLength: 6 }
+                confirm_password: { type: string }
+                lang: { type: string, enum: [en, ar] }
+      responses:
+        '200':
+          description: Password changed and signed in
+          content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Current authenticated user
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+                  profile: { $ref: '#/components/schemas/Profile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/users/profile:
+    get:
+      tags: [Profile]
+      summary: Profile, activity stats and latest assessment
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Profile]
+      summary: Update profile fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                preferred_language: { type: string, enum: [en, ar] }
+                investment_experience: { type: string, enum: [beginner, intermediate, advanced] }
+                financial_goal: { type: string }
+      responses:
+        '200': { description: Updated }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/users/streak:
+    post:
+      tags: [Profile]
+      summary: Record today's activity (consecutive-day streak)
+      responses:
+        '200': { description: OK }
+
+  /api/users/reset:
+    post:
+      tags: [Profile]
+      summary: Reset all progress for this user (keeps the account)
+      responses:
+        '200': { description: Progress reset }
+
+  /api/assessment/questions:
+    get:
+      tags: [Assessment]
+      security: []
+      summary: Assessment questions (scoring weights are never sent)
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200': { description: OK }
+
+  /api/assessment/check:
+    post:
+      tags: [Assessment]
+      security: []
+      summary: Score a single answer for immediate feedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question_id, answer]
+              properties:
+                question_id: { type: integer }
+                answer: { type: string, example: C }
+                lang: { type: string, enum: [en, ar] }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/assessment/submit:
+    post:
+      tags: [Assessment]
+      summary: Submit every answer, score server-side and persist the result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answers]
+              properties:
+                lang: { type: string, enum: [en, ar] }
+                answers:
+                  type: array
+                  items:
+                    type: object
+                    required: [question_id, answer]
+                    properties:
+                      question_id: { type: integer }
+                      answer: { type: string }
+      responses:
+        '201':
+          description: Result saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result: { $ref: '#/components/schemas/AssessmentResult' }
+                  xp: { type: integer }
+                  coins: { type: integer }
+                  risk_level: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/assessment/result:
+    get:
+      tags: [Assessment]
+      summary: Latest stored assessment result and answers
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/assets:
+    get:
+      tags: [Assets]
+      security: []
+      summary: List simulated assets
+      parameters:
+        - { $ref: '#/components/parameters/Lang' }
+        - name: type
+          in: query
+          schema: { type: string, enum: [stocks, real_estate, gold, energy, sukuk, bonds, funds, cash] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count: { type: integer }
+                  assets: { type: array, items: { $ref: '#/components/schemas/Asset' } }
+                  disclaimer: { type: string }
+
+  /api/assets/{id}:
+    get:
+      tags: [Assets]
+      security: []
+      summary: Asset detail with simulated price history
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/Lang' }
+        - { name: points, in: query, schema: { type: integer, default: 60, maximum: 500 } }
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/portfolio:
+    get:
+      tags: [Portfolio]
+      summary: Virtual portfolio valued from backend prices
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/Portfolio' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/portfolio/performance:
+    get:
+      tags: [Portfolio]
+      summary: Performance summary and snapshot history
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200': { description: OK }
+
+  /api/portfolio/buy:
+    post:
+      tags: [Portfolio]
+      summary: Buy an asset with virtual money (atomic)
+      description: |
+        Runs inside one PostgreSQL transaction with row locks:
+        validate → insert transaction → update balance → update holding → COMMIT.
+        Any failure rolls the whole order back.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TradeRequest' } } }
+      responses:
+        '201': { description: Order executed }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/portfolio/sell:
+    post:
+      tags: [Portfolio]
+      summary: Sell an asset (atomic)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TradeRequest' } } }
+      responses:
+        '201': { description: Order executed }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/transactions:
+    get:
+      tags: [Portfolio]
+      summary: The authenticated user's transaction history
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+        - { name: offset, in: query, schema: { type: integer, default: 0 } }
+        - { name: type, in: query, schema: { type: string, enum: [BUY, SELL] } }
+        - { name: asset_id, in: query, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  transactions: { type: array, items: { $ref: '#/components/schemas/Transaction' } }
+
+  /api/market/status:
+    get:
+      tags: [Market]
+      security: []
+      summary: Simulation state and the active market event
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/MarketStatus' } } }
+
+  /api/market/events:
+    get:
+      tags: [Market]
+      security: []
+      summary: Active, recent and configurable market events
+      parameters:
+        - { $ref: '#/components/parameters/Lang' }
+        - { name: limit, in: query, schema: { type: integer, default: 12, maximum: 50 } }
+      responses:
+        '200': { description: OK }
+
+  /api/market/events/trigger:
+    post:
+      tags: [Market]
+      summary: Start a market event now and apply its impact
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code: { type: string, description: Omit for a random event., example: recession }
+                lang: { type: string, enum: [en, ar] }
+      responses:
+        '201': { description: Event started }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/market/tick:
+    post:
+      tags: [Market]
+      summary: Advance the simulation by one tick
+      responses:
+        '200': { description: OK }
+
+  /api/learning:
+    get:
+      tags: [Learning]
+      summary: Lessons, personalised journey order and progress
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200': { description: OK }
+
+  /api/learning/progress:
+    get:
+      tags: [Learning]
+      summary: Persistent learning progress
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200': { description: OK }
+
+  /api/learning/{id}:
+    get:
+      tags: [Learning]
+      summary: Lesson detail with its quiz pool
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: Numeric id or slug. }
+        - { $ref: '#/components/parameters/Lang' }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/Lesson' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/learning/{id}/complete:
+    post:
+      tags: [Learning]
+      summary: Complete a lesson (XP and coins awarded once)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quiz_correct: { type: boolean }
+                allocation:
+                  type: object
+                  additionalProperties: { type: number }
+                  description: Must total exactly 100.
+                lang: { type: string, enum: [en, ar] }
+      responses:
+        '200': { description: Completed }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/crises:
+    get:
+      tags: [Simulation]
+      summary: Historical crisis scenarios and this user's decisions
+      responses:
+        '200': { description: OK }
+
+  /api/crises/{id}/decide:
+    post:
+      tags: [Simulation]
+      summary: Record a crisis decision and return the AI debrief
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [choice]
+              properties: { choice: { type: string, example: hold } }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/scenarios:
+    get:
+      tags: [Simulation]
+      summary: AI market scenarios
+      responses:
+        '200': { description: OK }
+
+  /api/scenarios/{id}/decide:
+    post:
+      tags: [Simulation]
+      summary: Record a scenario decision and return the outcome
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [option_index]
+              properties: { option_index: { type: integer, minimum: 0 } }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/insights:
+    get:
+      tags: [Simulation]
+      summary: Coach insights aggregated from real activity
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200': { description: OK }
+
+  /api/rewards:
+    get:
+      tags: [Gamification]
+      summary: XP, coins, streak, challenges and milestones
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200': { description: OK }
+
+  /api/rewards/{code}/accept:
+    post:
+      tags: [Gamification]
+      summary: Accept a challenge
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/rewards/{code}/progress:
+    post:
+      tags: [Gamification]
+      summary: Advance a challenge (pays out once on completion)
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { increment: { type: integer, default: 1 } }
+      responses:
+        '200': { description: OK }
+
+  /api/achievements:
+    get:
+      tags: [Gamification]
+      summary: All achievements with unlock state and progress
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200': { description: OK }
+
+  /api/achievements/user:
+    get:
+      tags: [Gamification]
+      summary: This user's unlocked and locked achievements
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200': { description: OK }
+
+  /api/leaderboard:
+    get:
+      tags: [Gamification]
+      summary: Player leaderboard plus the team leaderboard
+      parameters:
+        - { $ref: '#/components/parameters/Lang' }
+        - { name: limit, in: query, schema: { type: integer, default: 25, maximum: 100 } }
+      responses:
+        '200': { description: OK }
+
+  /api/teams:
+    get:
+      tags: [Teams]
+      summary: All teams and the caller's team
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Teams]
+      summary: Create a team
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 60 }
+                description: { type: string, maxLength: 400 }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { team: { $ref: '#/components/schemas/Team' } }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/teams/leaderboard:
+    get:
+      tags: [Teams]
+      summary: Strategic Score leaderboard (profit is only 10% of the score)
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200': { description: OK }
+
+  /api/teams/{id}:
+    get:
+      tags: [Teams]
+      summary: Team detail with members and score breakdown
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/teams/{id}/join:
+    post:
+      tags: [Teams]
+      summary: Join a team (one team per user, duplicates prevented)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Joined }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/teams/{id}/leave:
+    post:
+      tags: [Teams]
+      summary: Leave a team
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Left }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/ai/coach:
+    post:
+      tags: [AI Coach]
+      summary: Ask the educational AI coach
+      description: |
+        Frontend → this endpoint → AI provider → this endpoint → frontend.
+        The AI key lives only on the server and is never returned.
+        If the provider fails, times out or is not configured, the response still
+        succeeds with `source: "fallback"` and an explanatory `note`.
+        The coach is explicitly not a licensed financial advisor.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, maxLength: 2000 }
+                lang: { type: string, enum: [en, ar] }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/CoachResponse' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/ai/history:
+    get:
+      tags: [AI Coach]
+      summary: Stored coach conversation
+      parameters: [{ name: limit, in: query, schema: { type: integer, default: 25, maximum: 100 } }]
+      responses:
+        '200': { description: OK }
+
+  /api/ai/suggestions:
+    get:
+      tags: [AI Coach]
+      summary: Suggested questions and current coach mode
+      parameters: [{ $ref: '#/components/parameters/Lang' }]
+      responses:
+        '200': { description: OK }

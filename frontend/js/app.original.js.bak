@@ -1,0 +1,1863 @@
+const $=id=>document.getElementById(id);
+
+/* ================= PERSISTENT STORAGE (localStorage + in-memory fallback) ================= */
+const _mem={};
+const DB={
+  get(k,d){ try{const v=localStorage.getItem("rr_"+k); return v==null?d:JSON.parse(v);}catch(e){return (k in _mem)?_mem[k]:d;} },
+  set(k,v){ try{localStorage.setItem("rr_"+k,JSON.stringify(v));}catch(e){_mem[k]=v;} },
+  clear(){ try{["rr_state","rr_teams"].forEach(k=>localStorage.removeItem(k));}catch(e){for(const k in _mem)delete _mem[k];} }
+};
+let state=DB.get("state",null)||{
+  xp:4250, coins:12540, unlocked:{2:true,3:false,4:false}, lessonProgress:0,
+  assessment:null, journey:null, crisisChoices:{}, scenarioChoices:[], decisions:0, lang:"en", langChosen:false,
+  streak:{count:0,last:null}, challenges:{}
+};
+if(state.lang==null) state.lang="en";
+if(state.langChosen==null) state.langChosen=false;
+if(state.streak==null) state.streak={count:0,last:null};
+if(state.challenges==null) state.challenges={};
+function save(){ DB.set("state",state); }
+/* user preferences (persisted): notifications, companion panel, reduced motion, text size */
+let prefs = Object.assign({ notif:true, companion:true, reduceMotion:false, textSize:"md" }, DB.get("prefs", {})||{});
+function savePrefs(){ DB.set("prefs", prefs); }
+
+/* ===== Real learning streak: counts consecutive days the app is opened ===== */
+function dayStr(d){ d=d||new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function updateStreak(){
+  const today=dayStr();
+  const s=state.streak||(state.streak={count:0,last:null});
+  if(s.last===today) { if(s.count<1)s.count=1; return; }         // already counted today
+  const y=new Date(); y.setDate(y.getDate()-1);
+  if(s.last===dayStr(y)) s.count=(s.count||0)+1;                 // consecutive day → extend
+  else s.count=1;                                               // first visit or a gap → reset to 1
+  s.last=today; save();
+}
+function streakLabel(){
+  const n=(state.streak&&state.streak.count)||1;
+  if(state.lang==="ar") return "🔥 "+(n===1?"يوم واحد متتالٍ":n+" أيام متتالية");
+  return "🔥 "+n+(n===1?"-day streak":"-day streak");
+}
+
+/* ================= BILINGUAL (EN / AR) I18N ENGINE ================= */
+const AR={
+/* auth screen */
+"Create your account":"أنشئ حسابك","Welcome back":"مرحبًا بعودتك",
+"Start your Risk & Rise investing journey.":"ابدأ رحلتك الاستثمارية مع المخاطر والصعود.",
+"Sign in to continue your journey.":"سجّل الدخول لمتابعة رحلتك.",
+"Sign up with Apple":"سجّل عبر Apple","Sign in with Apple":"سجّل الدخول عبر Apple",
+"Continue with Google":"المتابعة عبر Google","Continue with Apple":"المتابعة عبر Apple","or":"أو",
+"Start Your Investment Journey":"ابدأ رحلتك الاستثمارية",
+"Learn investing through AI-powered guidance, risk simulations, and interactive financial education.":"تعلّم الاستثمار عبر إرشاد مدعوم بالذكاء الاصطناعي، ومحاكاة للمخاطر، وتعليم مالي تفاعلي.",
+"Email":"البريد الإلكتروني","Password":"كلمة المرور","Confirm password":"تأكيد كلمة المرور",
+"Forgot Password?":"هل نسيت كلمة المرور؟","Create account":"إنشاء حساب","Sign in":"تسجيل الدخول",
+"Already have an account?":"هل لديك حساب بالفعل؟","Don't have an account?":"ليس لديك حساب؟",
+"MVP prototype · mock authentication. No data leaves your device; accounts are stored only in your browser.":"نموذج أولي · مصادقة تجريبية. لا تغادر أي بيانات جهازك؛ تُخزَّن الحسابات في متصفحك فقط.",
+"Sign out":"تسجيل الخروج","Return to the sign-in screen.":"العودة إلى شاشة تسجيل الدخول.",
+/* premium onboarding / about */
+"Learn. Invest. Grow.":"تعلّم. استثمر. انمُ.","Skip":"تخطٍّ","Get Started":"لنبدأ","Start Journey":"ابدأ الرحلة","About the game":"عن اللعبة",
+"Decision Intelligence":"ذكاء القرار","Master Investment Decision Making":"أتقن اتخاذ القرارات الاستثمارية",
+"Learn how successful investors analyze opportunities, assess risks, and build long-term wealth.":"تعلّم كيف يحلّل المستثمرون الناجحون الفرص، ويقيّمون المخاطر، ويبنون ثروة طويلة الأمد.",
+"Safe Simulation":"محاكاة آمنة","Experience Real Market Scenarios":"عِش سيناريوهات سوق حقيقية",
+"Face realistic market events, economic challenges, and investment choices in a safe simulation.":"واجه أحداث السوق الواقعية والتحديات الاقتصادية وخيارات الاستثمار في محاكاة آمنة.",
+"Gamified Growth":"نموّ تفاعلي","Compete, Learn & Earn Rewards":"نافِس، تعلّم واكسب المكافآت",
+"Complete challenges, unlock achievements, gain experience points, and become a smarter investor.":"أكمل التحديات، وافتح الإنجازات، واكسب نقاط الخبرة، وكن مستثمرًا أذكى.",
+"Risk & Rise is an AI-powered educational investment game designed to improve financial literacy through interactive scenarios, risk-management challenges, and simulated investment decisions. Players learn how to manage uncertainty, evaluate opportunities, and grow virtual portfolios while developing practical financial skills.":"«المخاطر والصعود» لعبة استثمارية تعليمية مدعومة بالذكاء الاصطناعي، صُمّمت لتحسين الثقافة المالية عبر سيناريوهات تفاعلية وتحديات لإدارة المخاطر وقرارات استثمارية محاكاة. يتعلّم اللاعبون كيفية إدارة عدم اليقين وتقييم الفرص وتنمية محافظ افتراضية مع اكتساب مهارات مالية عملية.",
+"Investment Simulation":"محاكاة الاستثمار","Risk Management Training":"تدريب إدارة المخاطر","Financial Literacy":"الثقافة المالية",
+"Complete all Historical Crises to unlock Investment Simulation.":"أكمل جميع الأزمات التاريخية لفتح محاكاة الاستثمار.",
+"Investment Simulation Unlocked!":"تم فتح محاكاة الاستثمار!",
+"AI Personalized Learning":"تعلّم مخصّص بالذكاء الاصطناعي","Challenges & Rewards":"التحديات والمكافآت","Progress Tracking":"تتبّع التقدّم",
+/* game introduction screen */
+"Game Introduction":"مقدمة اللعبة","Welcome to":"مرحبًا بك في",
+"Risk & Rise is an educational investment simulation game that teaches players how to make smart financial decisions, manage risks, and grow virtual portfolios through realistic market scenarios and interactive challenges.":"«المخاطر والصعود» لعبة محاكاة استثمارية تعليمية تعلّم اللاعبين كيفية اتخاذ قرارات مالية ذكية وإدارة المخاطر وتنمية محافظ افتراضية عبر سيناريوهات سوق واقعية وتحديات تفاعلية.",
+"Learn investment fundamentals":"تعلّم أساسيات الاستثمار","Practice risk management":"تدرّب على إدارة المخاطر",
+"Experience realistic market events":"عِش أحداث سوق واقعية","AI-powered guidance":"إرشاد مدعوم بالذكاء الاصطناعي",
+"Earn rewards and achievements":"اكسب المكافآت والإنجازات","Track your progress":"تتبّع تقدّمك",
+/* settings · preferences, support, legal */
+"Preferences":"التفضيلات","Account":"الحساب","Support & Feedback":"الدعم والملاحظات",
+"Notifications":"الإشعارات","Learning reminders and streak alerts.":"تذكيرات التعلّم وتنبيهات التتابع.",
+"Companion Panel":"لوحة المرافق","Floating AI Coach shortcut button.":"زر عائم لاختصار مدرّب الذكاء الاصطناعي.",
+"Reduced motion":"تقليل الحركة","Minimize animations and transitions.":"تقليل الرسوم المتحركة والانتقالات.",
+"Text size":"حجم النص","Adjust reading size for comfort.":"اضبط حجم القراءة للراحة.",
+"Contact support":"تواصل مع الدعم","Get help with the app.":"احصل على مساعدة بخصوص التطبيق.",
+"Send feedback":"أرسل ملاحظاتك","Share ideas to improve Risk & Rise.":"شارك أفكارك لتحسين «المخاطر والصعود».",
+"About Risk & Rise":"عن المخاطر والصعود","Platform, mission, and purpose.":"المنصّة والرسالة والهدف.",
+"How your data is handled.":"كيف تُعالَج بياناتك.","Educational use and disclaimers.":"الاستخدام التعليمي وإخلاء المسؤولية.",
+"Risk & Rise is an AI-powered investment education platform. It turns learning into a guided journey — a personalized skill assessment, interactive lessons, historical crisis simulations, and AI-generated market scenarios, with an AI coach alongside you at every step.":"«المخاطر والصعود» منصّة تعليم استثماري مدعومة بالذكاء الاصطناعي. تحوّل التعلّم إلى رحلة موجّهة — تقييم مهارات مخصّص، ودروس تفاعلية، ومحاكاة لأزمات تاريخية، وسيناريوهات سوق يولّدها الذكاء الاصطناعي، مع مدرّب ذكي يرافقك في كل خطوة.",
+"Our mission is to make sound investing knowledge accessible to everyone, so people can make calmer, better-informed money decisions. Our vision is a generation of financially confident individuals who understand risk before real money is ever involved.":"رسالتنا هي جعل المعرفة الاستثمارية السليمة في متناول الجميع، ليتمكّن الناس من اتخاذ قرارات مالية أهدأ وأكثر اطّلاعًا. رؤيتنا جيل من الأفراد الواثقين ماليًا الذين يفهمون المخاطر قبل إشراك أي أموال حقيقية.",
+"Educational purpose: Risk & Rise builds genuine financial capability through practice — decision training, risk awareness, and portfolio thinking in a safe, simulated environment.":"الهدف التعليمي: يبني «المخاطر والصعود» قدرة مالية حقيقية عبر الممارسة — تدريب على القرار، ووعي بالمخاطر، وتفكير في المحافظ ضمن بيئة محاكاة آمنة.",
+"What we store: your language preference, assessment result, learning path, XP, coins, rewards, unlocked stages, and settings. That's all kept to personalize your journey.":"ما نخزّنه: تفضيل اللغة، ونتيجة التقييم، ومسار التعلّم، ونقاط الخبرة، والعملات، والمكافآت، والمراحل المفتوحة، والإعدادات. كل ذلك لتخصيص رحلتك.",
+"How progress is saved: everything is stored locally on your own device using your browser's storage. No account is required, and nothing is uploaded to a server or shared with third parties today.":"كيف يُحفظ التقدّم: يُخزَّن كل شيء محليًا على جهازك عبر تخزين المتصفح. لا حاجة لحساب، ولا يُرفع أي شيء إلى خادم أو يُشارك مع أطراف ثالثة حاليًا.",
+"Future cloud storage: a future version may offer optional cloud sync so you can keep your progress across devices. It would be opt-in, and this policy would be updated before any data leaves your device.":"التخزين السحابي مستقبلًا: قد يوفّر إصدار مستقبلي مزامنة سحابية اختيارية للاحتفاظ بتقدّمك عبر الأجهزة. سيكون اختياريًا، وستُحدَّث هذه السياسة قبل أن تغادر أي بيانات جهازك.",
+"Data protection: you stay in control — clearing your browser data or using Reset Progress permanently removes your information. As an MVP prototype, this is a simplified placeholder policy, not a legal document.":"حماية البيانات: تبقى المتحكّم — مسح بيانات المتصفح أو استخدام «إعادة ضبط التقدّم» يزيل معلوماتك نهائيًا. كنموذج أولي، هذه سياسة مبسّطة توضيحية وليست وثيقة قانونية.",
+"Educational use: Risk & Rise is provided as a prototype for learning and personal development only. All lessons, crises, scenarios, figures, teams, and coaching are educational simulations.":"الاستخدام التعليمي: يُقدَّم «المخاطر والصعود» كنموذج أولي للتعلّم والتطوير الشخصي فقط. جميع الدروس والأزمات والسيناريوهات والأرقام والفرق والإرشاد هي محاكاة تعليمية.",
+"No financial advice: nothing in the app constitutes financial, investment, or legal advice. Always consult a licensed professional before making real financial decisions.":"لا نصيحة مالية: لا شيء في التطبيق يُعدّ نصيحة مالية أو استثمارية أو قانونية. استشر دائمًا مختصًا مرخّصًا قبل اتخاذ قرارات مالية حقيقية.",
+"Your responsibilities: use the app lawfully, keep your device secure, and treat all in-app portfolios, currency, and rewards as virtual and non-transferable with no real-world monetary value.":"مسؤولياتك: استخدم التطبيق بشكل قانوني، وحافظ على أمان جهازك، وتعامل مع كل المحافظ والعملات والمكافآت داخل التطبيق كعناصر افتراضية غير قابلة للتحويل وليس لها قيمة نقدية حقيقية.",
+"Platform limitations: as an MVP prototype, features may change and the service is provided \"as is\" without warranties. Simulated results do not predict real market outcomes.":"حدود المنصّة: كنموذج أولي، قد تتغيّر الميزات وتُقدَّم الخدمة «كما هي» دون ضمانات. النتائج المحاكاة لا تتنبأ بنتائج السوق الحقيقية.",
+"Companion panel enabled":"تم تفعيل لوحة المرافق","Companion panel hidden — the Coach tab is still available":"تم إخفاء لوحة المرافق — تبويب المدرّب لا يزال متاحًا",
+"Notifications enabled":"تم تفعيل الإشعارات","Notifications disabled":"تم تعطيل الإشعارات",
+"Reduced motion on":"تقليل الحركة مُفعّل","Reduced motion off":"تقليل الحركة مُعطّل","Text size updated":"تم تحديث حجم النص",
+"Support: support@riskandrise.app":"الدعم: support@riskandrise.app","Thanks for your feedback! (demo)":"شكرًا على ملاحظاتك! (عرض تجريبي)",
+/* nav + tabs + common */
+"Learn":"تعلّم","Crises":"الأزمات","Scenarios":"سيناريوهات","Rewards":"المكافآت","Coach":"المدرب",
+"Continue":"متابعة","Cancel":"إلغاء","Submit exercise":"إرسال التمرين","Back to journey":"العودة للمسار",
+"Continue journey":"متابعة الرحلة","Back to crises":"العودة للأزمات","Restart":"إعادة",
+"Total Allocation":"إجمالي التوزيع","Settings":"الإعدادات","Language":"اللغة","Arabic":"العربية","English":"الإنجليزية",
+/* splash + onboarding */
+"AI-Powered Investment Learning":"تعلّم الاستثمار بالذكاء الاصطناعي","Choose your language":"اختر لغتك",
+"Let's find your":"لنكتشف","investing level":"مستواك الاستثماري",
+"Stage 1 · AI Skill Assessment":"المرحلة 1 · تقييم المهارات بالذكاء الاصطناعي",
+"Answer a few questions. My AI reads your knowledge, risk awareness, and decision-making — then builds a learning journey just for you.":"أجب عن بعض الأسئلة. يحلّل الذكاء الاصطناعي معرفتك ووعيك بالمخاطر وقراراتك، ثم يبني لك رحلة تعلّم خاصة بك.",
+"Start assessment":"ابدأ التقييم","6 questions · about 3 minutes":"٦ أسئلة · حوالي ٣ دقائق",
+/* result */
+"Your investor":"ملفك","profile is ready":"الاستثماري جاهز","Skill score · AI classified":"درجة المهارة · تصنيف الذكاء الاصطناعي",
+"Risk awareness":"الوعي بالمخاطر","YOUR GENERATED LEARNING JOURNEY":"رحلة التعلّم المُولّدة لك","Start my journey":"ابدأ رحلتي",
+/* hub */
+"Your Journey":"رحلتك","Continue learning":"متابعة التعلّم","WHY THIS PATH":"لماذا هذا المسار",
+"All lessons complete 🎉":"اكتملت كل الدروس 🎉","Complete earlier lessons first":"أكمل الدروس السابقة أولاً",
+"You've completed every lesson!":"لقد أكملت كل الدروس!",
+/* lesson screens */
+"PERSONALIZED FOR YOUR LEVEL":"مخصّص لمستواك","Continue to mini quiz":"المتابعة للاختبار القصير",
+"Check your understanding":"تحقّق من فهمك","AI EXPLANATION":"شرح الذكاء الاصطناعي","Continue to exercise":"المتابعة للتمرين",
+"Build a balanced mix":"كوّن مزيجاً متوازناً","LIVE AI FEEDBACK":"ملاحظات فورية من الذكاء الاصطناعي",
+"Lesson complete!":"اكتمل الدرس!","NEXT, RECOMMENDED FOR YOU":"التالي، موصى به لك",
+"Stage 3 unlocked":"فُتحت المرحلة 3","Historical Crisis Simulations":"محاكاة الأزمات التاريخية","Try a crisis simulation":"جرّب محاكاة أزمة",
+"Tech Stocks":"أسهم التقنية","Bonds":"السندات","Gold":"الذهب",
+/* crises */
+"Choose a crisis":"اختر أزمة","AI RECOMMENDATION":"توصية الذكاء الاصطناعي",
+"Start with COVID-19 — it best targets the panic-selling weakness I saw in your assessment.":"ابدأ بأزمة كوفيد-19 — فهي الأنسب لمعالجة ضعف البيع بدافع الذعر الذي لاحظته في تقييمك.",
+"Live decision":"قرار مباشر","Your decision matters.":"قرارك مهم.","What will you do?":"ماذا ستفعل؟","Decision time":"وقت القرار",
+"AI Debrief":"تحليل الذكاء الاصطناعي","Decision reviewed":"تمت مراجعة القرار","IMMEDIATE CONSEQUENCE":"النتيجة الفورية",
+"What actually happened":"ما الذي حدث فعلاً","Badge: Crisis Survivor":"وسام: ناجٍ من الأزمة","Decision score":"درجة القرار",
+"Recommended":"موصى به","Tap to play":"اضغط للعب","Completed ✓":"مكتمل ✓","Play":"العب",
+/* coach + insights */
+"Coach Insights":"رؤى المدرب","Current risk level":"مستوى المخاطر الحالي","Decisions logged":"القرارات المسجّلة",
+"Learning progress":"تقدّم التعلّم","PERFORMANCE":"الأداء","MISTAKE PATTERN":"نمط الأخطاء",
+"Key strengths & watch-areas":"نقاط القوة ومجالات الانتباه","Strength":"قوة","Watch":"انتباه",
+"Ask Rise a question":"اسأل رايز سؤالاً","Complete the assessment to see this":"أكمل التقييم لعرض هذا",
+"📊 Open full insights":"📊 فتح الرؤى الكاملة","Balanced":"متوازن",
+/* rewards */
+"You earned rewards!":"لقد حصلت على مكافآت!","AI-RECOMMENDED CHALLENGE":"تحدٍّ موصى به من الذكاء الاصطناعي",
+"Your weakest area is risk sizing. Take the \"Diversification Master\" challenge to close the gap and earn a badge.":"أضعف مجالاتك هو تحجيم المخاطر. خُض تحدي «خبير التنويع» لسدّ الفجوة وكسب وسام.",
+"Achievement badges":"أوسمة الإنجاز","Challenges":"التحديات","Milestones":"المحطات",
+"Daily · Complete 1 lesson":"يومي · أكمل درساً واحداً","Weekly · Survive 3 crises":"أسبوعي · انجُ من ٣ أزمات","Accept":"قبول",
+"New · Strategic Leaderboard":"جديد · لوحة الصدارة الاستراتيجية","See the Best Strategy Team →":"شاهد أفضل فريق استراتيجي ←",
+"Stage 7 · Banking loyalty":"المرحلة 7 · ولاء البنك","Turn achievements into real rewards →":"حوّل إنجازاتك إلى مكافآت حقيقية ←",
+"Start a New Journey":"ابدأ رحلة جديدة","Reset all progress and begin again from the assessment.":"إعادة ضبط كل التقدّم والبدء من جديد من التقييم.","Reset Progress":"إعادة ضبط التقدّم",
+/* leaderboard */
+"Best Strategy Team":"أفضل فريق استراتيجي","HOW RANKING WORKS":"كيف يعمل الترتيب",
+"Rank = Strategic Score (0–100), a blend of risk management, diversification, consistency, crisis response, investment logic, and profit. Profit is only 10% — smart, disciplined teams can beat higher-profit ones.":"الترتيب = الدرجة الاستراتيجية (0–100)، مزيج من إدارة المخاطر والتنويع والاتساق والاستجابة للأزمات ومنطق الاستثمار والربح. الربح يمثّل 10% فقط — فالفرق المنضبطة والذكية قد تتفوّق على الأعلى ربحاً.",
+"WHY THEY LEAD":"لماذا يتصدّرون","Team rankings":"ترتيب الفِرق","RANK-CHANGE INSIGHT":"تحليل تغيّر الترتيب",
+"▶ Simulate next round (updates ranks)":"▶ محاكاة الجولة التالية (تحديث الترتيب)",
+/* reset modal */
+"Reset all progress?":"إعادة ضبط كل التقدّم؟",
+"Are you sure you want to reset all progress? This will remove XP, coins, assessment results, unlocked stages, previous decisions, and learning progress.":"هل أنت متأكد من إعادة ضبط كل التقدّم؟ سيؤدي ذلك إلى حذف نقاط الخبرة والعملات ونتائج التقييم والمراحل المفتوحة والقرارات السابقة وتقدّم التعلّم.",
+"Yes, reset everything":"نعم، أعد ضبط كل شيء","Progress reset — starting a new journey":"تمت إعادة الضبط — بدء رحلة جديدة",
+"Total allocation must equal 100%":"يجب أن يساوي إجمالي التوزيع 100%",
+/* competency labels */
+"Fundamentals":"أساسيات الاستثمار","Risk Management":"إدارة المخاطر","Diversification":"التنويع","Market Behavior":"سلوك السوق","Long-Term Investing":"الاستثمار طويل الأجل","Emotional Discipline":"الانضباط العاطفي",
+/* misc */
+"Generated scenario":"سيناريو مُولّد","Unique to you":"خاص بك","AI MENTOR":"مرشد الذكاء الاصطناعي","INVESTING LESSON":"درس استثماري",
+"Simulated market reaction":"تفاعل السوق المُحاكى","Generate new scenario":"توليد سيناريو جديد","Your decision":"قرارك",
+"AI-generated · unique every round":"مُولّد بالذكاء الاصطناعي · فريد كل جولة","Sentiment":"المعنويات",
+"Fictional training scenario — figures are AI-generated and simulated, not real market data.":"سيناريو تدريبي خيالي — الأرقام مُولّدة بالذكاء الاصطناعي ومُحاكاة، وليست بيانات سوق حقيقية.",
+"Level":"المستوى","XP":"خبرة","Coins":"عملات"
+};
+Object.assign(AR,{
+/* ===== assessment questions ===== */
+"Investing is best understood as…":"يُفهم الاستثمار على أنه…",
+"A way to get rich this week":"وسيلة للثراء خلال أسبوع","Owning assets that grow over time":"امتلاك أصول تنمو مع الوقت","Guaranteed profit with no risk":"ربح مضمون بلا مخاطر","Avoiding markets entirely":"تجنّب الأسواق تماماً",
+"Correct — investing is long-term ownership of growth, not a quick win.":"صحيح — الاستثمار امتلاك للنمو على المدى الطويل، وليس مكسباً سريعاً.",
+"Investing is long-term ownership of growing assets — not a guaranteed or quick win.":"الاستثمار امتلاك طويل الأجل لأصول نامية — وليس ربحاً مضموناً أو سريعاً.",
+"One stock has grown to 70% of your portfolio. The healthiest next move is usually to…":"نما سهم واحد ليشكّل 70% من محفظتك. الخطوة الأنسب عادةً هي…",
+"Add even more to the winner":"إضافة المزيد إلى الرابح","Trim it back toward a smaller weight":"تقليصه إلى وزن أصغر","Ignore it entirely":"تجاهله تماماً","Sell your whole portfolio":"بيع كامل المحفظة",
+"Right — trimming an oversized position controls concentration risk.":"صحيح — تقليص المركز المتضخّم يضبط مخاطر التركّز.",
+"Letting one position dominate is concentration risk — trimming it back is the disciplined move.":"ترك مركز واحد يهيمن هو مخاطرة تركّز — وتقليصه هو الخطوة المنضبطة.",
+"A portfolio with 80% in one sector has high…":"محفظة بنسبة 80% في قطاع واحد لديها ارتفاع في…",
+"Concentration risk":"مخاطر التركّز","Liquidity":"السيولة","Guaranteed growth":"نمو مضمون",
+"Exactly — heavy weighting in one sector is concentration risk.":"تماماً — الوزن الكبير في قطاع واحد هو مخاطر تركّز.",
+"That's concentration risk — if the sector falls, most of the portfolio falls with it.":"هذه مخاطر تركّز — إذا هبط القطاع، تهبط معظم المحفظة معه.",
+"When markets are euphoric and everyone is buying, a disciplined investor…":"حين تسود النشوة والجميع يشتري، فإن المستثمر المنضبط…",
+"Chases the rally with everything":"يلاحق الصعود بكل ما لديه","Stays measured and manages risk":"يبقى متّزناً ويدير المخاطر","Panic-sells in fear":"يبيع بدافع الذعر","Stops investing forever":"يتوقف عن الاستثمار نهائياً",
+"Correct — discipline means not getting swept up in euphoria.":"صحيح — الانضباط يعني عدم الانجراف في النشوة.",
+"Discipline means staying measured — not chasing euphoria or panicking.":"الانضباط يعني البقاء متّزناً — لا ملاحقة النشوة ولا الذعر.",
+"'Time in the market beats timing the market' means…":"«الوقت في السوق أفضل من توقيت السوق» تعني…",
+"Trade as often as possible":"التداول قدر الإمكان","Staying invested steadily tends to win":"البقاء مستثمراً بثبات يميل للفوز","Only invest at the perfect moment":"الاستثمار فقط في اللحظة المثالية","Never sell anything, ever":"عدم البيع إطلاقاً",
+"Correct — steady, long-term investing usually beats trying to time entries.":"صحيح — الاستثمار الثابت طويل الأجل يتفوّق عادةً على محاولة توقيت الدخول.",
+"It means staying invested steadily tends to beat trying to time the market.":"تعني أن البقاء مستثمراً بثبات يميل للتفوّق على محاولة توقيت السوق.",
+"If your portfolio drops 20% in a crash, the best-tested response is usually to…":"إذا هبطت محفظتك 20% في انهيار، فإن أفضل استجابة مُختبَرة عادةً هي…",
+"Sell everything immediately":"بيع كل شيء فوراً","Hold and stay invested for the recovery":"الاحتفاظ والبقاء مستثمراً حتى التعافي","Buy more only if it's a good company":"الشراء فقط إن كانت شركة جيدة","Move fully to cash and wait":"التحوّل بالكامل إلى النقد والانتظار",
+"Holding through volatility beats panic-selling — a sign of strong emotional discipline.":"الاحتفاظ خلال التقلّب أفضل من البيع الذعري — دليل على انضباط عاطفي قوي.",
+"Panic-selling often locks in losses. Staying invested through volatility usually recovers better.":"البيع الذعري غالباً يثبّت الخسائر. البقاء مستثمراً خلال التقلّب يتعافى عادةً بشكل أفضل.",
+/* ===== lessons ===== */
+"What is investing?":"ما هو الاستثمار؟","Owning a slice of growth":"امتلاك حصة من النمو",
+"Investing means putting money into assets (stocks, bonds, funds) that can grow over time — trading short-term certainty for long-term potential.":"الاستثمار يعني وضع المال في أصول (أسهم، سندات، صناديق) يمكن أن تنمو مع الوقت — مقايضة اليقين قصير الأجل بإمكانات طويلة الأجل.",
+"At your level, the key mindset shift is thinking in years, not days. Time is the investor's biggest advantage.":"في مستواك، التحوّل الذهني الأهم هو التفكير بالسنوات لا بالأيام. الوقت أكبر ميزة للمستثمر.",
+"Investing is best thought of as…":"يُنظر إلى الاستثمار على أنه…","A way to get rich this week":"وسيلة للثراء هذا الأسبوع","Owning assets that grow over time":"امتلاك أصول تنمو مع الوقت","Guaranteed profit":"ربح مضمون",
+"Correct — investing is long-term ownership of growth, not a quick win.":"صحيح — الاستثمار امتلاك للنمو طويل الأجل، لا مكسباً سريعاً.",
+"Investing is long-term ownership of growing assets — not a guaranteed or quick win.":"الاستثمار امتلاك طويل الأجل لأصول نامية — لا ربحاً مضموناً أو سريعاً.",
+"Split SAR 10,000 across three assets to build your first balanced starter mix.":"وزّع 10,000 ريال على ثلاثة أصول لبناء أول مزيج متوازن لك.",
+"Don't bet the farm":"لا تخاطر بكل شيء","Don't put all eggs in one basket":"لا تضع كل بيضك في سلّة واحدة",
+"Concentration risk is when too much money sits in one stock or sector. If it falls, your whole portfolio falls with it.":"مخاطر التركّز تحدث حين يتركّز مال كثير في سهم أو قطاع واحد. إن هبط، تهبط محفظتك كلها معه.",
+"A single asset crashing 60% barely stings if it's only 8% of your portfolio. That's risk sizing.":"انهيار أصل واحد بنسبة 60% لا يؤلم كثيراً إن كان 8% فقط من محفظتك. هذا هو تحجيم المخاطر.",
+"Re-balance SAR 10,000 so no single asset dominates — aim for a lower-risk spread.":"أعد توزيع 10,000 ريال بحيث لا يهيمن أصل واحد — استهدف توزيعاً أقل مخاطرة.",
+"Spreading smartly":"التوزيع بذكاء","Diversification, done right":"التنويع الصحيح",
+"Good diversification spreads across assets that don't all move together — so a fall in one is cushioned by others.":"التنويع الجيد يوزّع على أصول لا تتحرّك جميعها معاً — فهبوط أحدها تخفّفه البقية.",
+"Owning 10 tech stocks isn't diversified — they move together. Mixing sectors and asset types is what counts.":"امتلاك 10 أسهم تقنية ليس تنويعاً — فهي تتحرّك معاً. المزج بين القطاعات وأنواع الأصول هو المهم.",
+"Which is genuinely diversified?":"أيٌّ منها متنوّع فعلاً؟","10 different tech stocks":"10 أسهم تقنية مختلفة","Stocks + bonds + gold across sectors":"أسهم + سندات + ذهب عبر قطاعات","One big index bought twice":"مؤشر كبير واحد مُشترى مرتين",
+"Right — mixing asset types and sectors is real diversification.":"صحيح — المزج بين أنواع الأصول والقطاعات هو التنويع الحقيقي.",
+"Real diversification mixes asset types/sectors that don't all move together.":"التنويع الحقيقي يمزج أنواع أصول/قطاعات لا تتحرّك جميعها معاً.",
+"Allocate SAR 10,000 across assets that won't all crash at the same time.":"وزّع 10,000 ريال على أصول لن تنهار جميعها في الوقت نفسه.",
+"Fear & greed":"الخوف والطمع","Markets are driven by emotion":"الأسواق تحرّكها العاطفة",
+"Prices swing on sentiment as much as fundamentals. Understanding fear and greed helps you avoid buying high and selling low.":"تتأرجح الأسعار بالمعنويات بقدر الأساسيات. فهم الخوف والطمع يساعدك على تجنّب الشراء بسعر مرتفع والبيع بسعر منخفض.",
+"The hardest trades feel wrong: buying when others panic, trimming when others celebrate. Discipline beats instinct.":"أصعب الصفقات تبدو خاطئة: الشراء حين يذعر الآخرون، والتقليص حين يحتفلون. الانضباط يتغلّب على الغريزة.",
+"When the market is euphoric and everyone is buying, a disciplined investor…":"حين يسود السوق نشوة والجميع يشتري، فإن المستثمر المنضبط…","Chases the rally with everything":"يلاحق الصعود بكل شيء","Stays measured and manages risk":"يبقى متّزناً ويدير المخاطر","Sells all their assets in fear":"يبيع كل أصوله خوفاً",
+"Correct — discipline means not getting swept up in euphoria.":"صحيح — الانضباط يعني عدم الانجراف في النشوة.",
+"Discipline means staying measured — not chasing euphoria or panicking.":"الانضباط يعني البقاء متّزناً — لا ملاحقة النشوة ولا الذعر.",
+"Set an allocation you'd be comfortable holding through both a boom and a crash.":"حدّد توزيعاً ترتاح للاحتفاظ به في الرواج والانهيار معاً.",
+"Time in the market":"الوقت في السوق","Compounding rewards patience":"التراكم يكافئ الصبر",
+"Small, steady gains compound powerfully over years. Time in the market usually beats trying to time the market.":"المكاسب الصغيرة الثابتة تتراكم بقوة عبر السنوات. الوقت في السوق يتفوّق عادةً على محاولة توقيت السوق.",
+"Missing just the market's best few days can halve long-run returns — which is why staying invested matters.":"تفويت أفضل أيام السوق القليلة قد يخفض العوائد طويلة الأجل للنصف — لذلك يهم البقاء مستثمراً.",
+"'Time in the market beats timing the market' means…":"«الوقت في السوق أفضل من توقيت السوق» تعني…","Trade as often as possible":"التداول قدر الإمكان","Staying invested steadily tends to win":"البقاء مستثمراً بثبات يميل للفوز","Only invest at the perfect moment":"الاستثمار فقط في اللحظة المثالية",
+"Correct — steady, long-term investing usually beats trying to time entries.":"صحيح — الاستثمار الثابت طويل الأجل يتفوّق عادةً على توقيت الدخول.",
+"It means staying invested steadily tends to beat trying to time the market.":"تعني أن البقاء مستثمراً بثبات يميل للتفوّق على توقيت السوق.",
+"Build a mix you could hold for 10 years without losing sleep.":"كوّن مزيجاً يمكنك الاحتفاظ به 10 سنوات دون قلق.",
+/* ===== crises: titles/warn/news/choices ===== */
+"COVID-19 · Q1 2020":"كوفيد-19 · الربع الأول 2020","⚠️ Markets crashing — global lockdowns":"⚠️ انهيار الأسواق — إغلاقات عالمية",
+"2008 Financial Crisis":"الأزمة المالية 2008","⚠️ Housing collapse — banks failing":"⚠️ انهيار الإسكان — إفلاس البنوك","Credit is freezing up.":"الائتمان يتجمّد.",
+"Dot-Com Bubble · 2000":"فقاعة الإنترنت · 2000","⚠️ Tech valuations collapsing":"⚠️ انهيار تقييمات التقنية","The hype is unwinding.":"الضجيج يتلاشى.",
+"Sell everything":"بيع كل شيء","Hold and wait":"الاحتفاظ والانتظار","Diversify to safer sectors":"التنويع نحو قطاعات أأمن","Buy the dip":"الشراء عند الهبوط",
+"Rotate to defensives":"التحوّل للأصول الدفاعية","Buy quality on the dip":"شراء الجودة عند الهبوط","Shift to profitable companies":"التحوّل لشركات رابحة","Average down on tech":"التعزيز عند هبوط التقنية",
+"Global markets plunge as lockdowns spread worldwide":"الأسواق العالمية تهوي مع انتشار الإغلاقات عالمياً",
+"Major investment bank collapses; credit markets seize up":"انهيار بنك استثماري كبير؛ وتجمّد أسواق الائتمان",
+"High-flying internet stocks crater as profits fail to appear":"أسهم الإنترنت المرتفعة تنهار مع غياب الأرباح",
+"Market impact — Feb–Apr 2020 (verified)":"أثر السوق — فبراير–أبريل 2020 (موثّق)","Market impact — 2008–09 (illustrative)":"أثر السوق — 2008–09 (توضيحي)","Market impact — 2000–02 (illustrative)":"أثر السوق — 2000–02 (توضيحي)",
+"Investor sentiment":"معنويات المستثمر","Fear · illustrative":"خوف · توضيحي","Bank stocks":"أسهم البنوك","Sharp decline ↓":"هبوط حاد ↓","Housing":"الإسكان","Collapsing ↓":"ينهار ↓","Tech / internet stocks":"أسهم التقنية / الإنترنت","Steep decline ↓":"هبوط شديد ↓","Profitless startups":"شركات ناشئة بلا أرباح",
+"⚠︎ Illustrative — figures not yet verified against an official source.":"⚠︎ توضيحي — الأرقام لم تُوثّق بعد من مصدر رسمي.",
+/* scenario framing */
+"Fearful":"خائف","Neutral":"محايد","Greedy":"جشع",
+"Beginner":"مبتدئ","Intermediate":"متوسط","Advanced":"متقدّم",
+"Focus on fundamentals first — we'll build up gradually.":"سنركّز على الأساسيات أولاً — ثم نبني تدريجياً.",
+"Strong grasp across areas — we'll push into nuanced strategy.":"إلمام قوي عبر المجالات — سننتقل إلى استراتيجيات أدقّ.",
+"Solid basics with clear areas to sharpen — see your path below.":"أساسيات متينة مع مجالات واضحة للتحسين — اطّلع على مسارك أدناه.",
+"Nicely balanced — no single asset dominates, which is exactly what limits the damage from any one falling.":"متوازن جيداً — لا يهيمن أصل واحد، وهذا بالضبط ما يحدّ من الضرر عند هبوط أيٍّ منها.",
+"Reasonable spread. No asset is dangerously concentrated; you could balance a little further if you want.":"توزيع معقول. لا يوجد تركّز خطر في أي أصل؛ ويمكنك موازنته أكثر إن أردت.",
+"One asset is at 0%. Holding all three cushions you better — when one falls, the others soften the blow.":"أحد الأصول عند 0%. الاحتفاظ بالثلاثة يحميك أكثر — فعند هبوط أحدها تخفّف البقية الأثر.",
+/* COVID debriefs + timeline (verified) */
+"You sold in the panic":"بِعت في الذعر",
+"You sold near the March 23, 2020 low. The S&P 500 fell 34% peak-to-trough (Feb 19–Mar 23, 2020) and returned to its pre-pandemic peak by August 2020 — selling locked in losses just before the rebound. [Source: FRED S&P 500]":"بِعت قرب قاع 23 مارس 2020. هبط مؤشر S&P 500 بنسبة 34% من القمة إلى القاع (19 فبراير–23 مارس 2020) وعاد إلى ذروته قبل الجائحة بحلول أغسطس 2020 — فالبيع ثبّت الخسائر قبيل الارتداد مباشرةً. [المصدر: FRED S&P 500]",
+"Strong, patient call":"قرار قوي وصبور",
+"Holding through the COVID crash was the winning move — the S&P 500 returned to its pre-pandemic peak by August 2020. Patience beat panic. [Source: FRED S&P 500]":"الاحتفاظ خلال انهيار كوفيد كان القرار الرابح — عاد مؤشر S&P 500 إلى ذروته قبل الجائحة بحلول أغسطس 2020. الصبر تغلّب على الذعر. [المصدر: FRED S&P 500]",
+"Smart defensive move":"خطوة دفاعية ذكية",
+"Shifting toward safer sectors cushioned the fall while keeping you invested for the rebound. A balanced, sensible response.":"التحوّل نحو قطاعات أأمن خفّف الهبوط مع إبقائك مستثمراً للارتداد. استجابة متوازنة وحكيمة.",
+"Bold — high risk, high reward":"جريء — مخاطرة عالية وعائد عالٍ",
+"Buying near the March 23, 2020 low captured the strong rebound to new highs by August 2020, but that only works with cash reserves and steady nerves. [Source: FRED S&P 500]":"الشراء قرب قاع 23 مارس 2020 التقط الارتداد القوي إلى قمم جديدة بحلول أغسطس 2020، لكنه ينجح فقط مع احتياطي نقدي وأعصاب ثابتة. [المصدر: FRED S&P 500]",
+"Feb 19 → Mar 23, 2020 — S&P 500 fell 34% peak-to-trough":"19 فبراير ← 23 مارس 2020 — هبط S&P 500 بنسبة 34% من القمة إلى القاع",
+"Aug 2020 — S&P 500 returned to its pre-pandemic peak":"أغسطس 2020 — عاد S&P 500 إلى ذروته قبل الجائحة",
+"Held positions recovered in ~5 months (Mar→Aug 2020)":"تعافت المراكز المُحتفظ بها خلال ~5 أشهر (مارس ← أغسطس 2020)",
+"Source: Federal Reserve (FRED S&P 500) — fred.stlouisfed.org/series/SP500":"المصدر: الاحتياطي الفيدرالي (FRED S&P 500) — fred.stlouisfed.org/series/SP500",
+/* 2008 debriefs + timeline */
+"You sold into the crash":"بِعت أثناء الانهيار",
+"Selling during the 2008 crash avoided further short-term pain but risked missing the multi-year recovery that followed. Locking in losses at the bottom is the classic panic mistake.":"البيع أثناء انهيار 2008 تجنّب ألماً قصير الأجل إضافياً لكنه خاطر بتفويت التعافي متعدد السنوات الذي تلاه. تثبيت الخسائر عند القاع هو خطأ الذعر الكلاسيكي.",
+"Patience under pressure":"صبر تحت الضغط",
+"Holding through 2008 required nerve — the drawdown was severe and prolonged. Investors who stayed the course participated in the long recovery that followed.":"الاحتفاظ خلال 2008 تطلّب أعصاباً — كان الهبوط حاداً وطويلاً. المستثمرون الذين ثبتوا شاركوا في التعافي الطويل الذي تلاه.",
+"Defensive discipline":"انضباط دفاعي",
+"Rotating toward defensives and cash cushioned the blow while keeping you in the game. A reasonable, risk-aware response to a systemic shock.":"التحوّل نحو الأصول الدفاعية والنقد خفّف الضربة مع إبقائك في اللعبة. استجابة معقولة وواعية بالمخاطر لصدمة نظامية.",
+"Contrarian and bold":"معاكس وجريء",
+"Buying quality during a systemic crisis can pay off enormously, but only with staying power — the market kept falling for months before it turned.":"شراء الجودة أثناء أزمة نظامية قد يُثمر بشدة، لكن فقط مع القدرة على الصمود — استمر السوق بالهبوط أشهراً قبل أن ينعكس.",
+"2007–08 — housing and credit markets deteriorate":"2007–08 — تدهور أسواق الإسكان والائتمان",
+"2008 — major financial institutions fail; markets fall sharply":"2008 — إفلاس مؤسسات مالية كبرى؛ وهبوط الأسواق بحدّة",
+"2009 onward — a prolonged recovery begins":"2009 فصاعداً — يبدأ تعافٍ طويل",
+"⚠︎ Illustrative timeline — specific figures pending official-source verification.":"⚠︎ جدول زمني توضيحي — الأرقام المحددة بانتظار التوثيق من مصدر رسمي.",
+/* Dot-Com debriefs + timeline */
+"You exited the hype":"خرجت من الضجيج",
+"Selling as the bubble burst limited losses in profitless names, but broad selling also meant missing the strong recovery in genuinely profitable technology businesses.":"البيع مع انفجار الفقاعة حدّ من الخسائر في الأسماء غير الرابحة، لكن البيع الشامل عنى أيضاً تفويت التعافي القوي في شركات التقنية الرابحة فعلاً.",
+"Held through the unwind":"احتفظت خلال التلاشي",
+"Holding profitless, hyped stocks through the dot-com bust was punishing. Holding quality, cash-generating tech was far more survivable — the difference was fundamentals.":"الاحتفاظ بأسهم مُضخّمة بلا أرباح خلال انهيار الإنترنت كان قاسياً. الاحتفاظ بتقنية جيدة مُدرّة للنقد كان أقدر على النجاة — والفارق هو الأساسيات.",
+"Flight to fundamentals":"العودة إلى الأساسيات",
+"Rotating from hype toward profitable companies was the lesson of the era — businesses with real earnings recovered; story-only stocks often didn't.":"التحوّل من الضجيج نحو الشركات الرابحة كان درس تلك الحقبة — تعافت الشركات ذات الأرباح الحقيقية؛ أما أسهم القصص فغالباً لم تتعافَ.",
+"Risky averaging":"تعزيز محفوف بالمخاطر",
+"Averaging down works only if the underlying business is sound. Many dot-com names had no path to profit — averaging into those destroyed capital.":"التعزيز عند الهبوط ينجح فقط إذا كانت الشركة سليمة. كثير من أسماء الإنترنت لم يكن لها طريق للربح — والتعزيز فيها أهلك رأس المال.",
+"2000 — speculative tech valuations peak":"2000 — بلوغ تقييمات التقنية المضاربية ذروتها",
+"2000–02 — profitless internet stocks collapse":"2000–02 — انهيار أسهم الإنترنت غير الرابحة",
+"Survivors with real earnings recover over the following years":"الناجون بأرباح حقيقية يتعافون خلال السنوات التالية"
+});
+/* ===== STAGE 4 · AI SCENARIOS (headlines, descriptions, options, mentor feedback, lessons) ===== */
+Object.assign(AR,{
+/* headlines */
+"📰 Central bank hikes rates 0.75% to fight an inflation surge":"📰 البنك المركزي يرفع الفائدة 0.75% لمواجهة موجة تضخم",
+"🚀 AI chipmaker crushes earnings — guidance raised sharply":"🚀 شركة رقائق ذكاء اصطناعي تسحق التوقعات — ورفع حاد للتوجيهات",
+"🛢️ Oil spikes 12% overnight on a supply shock":"🛢️ النفط يقفز 12% بين ليلة وضحاها بفعل صدمة إمداد",
+"🏦 Regional bank collapses — contagion fears hit the sector":"🏦 انهيار بنك إقليمي — مخاوف العدوى تضرب القطاع",
+"📱 Blockbuster product launch beats expectations":"📱 إطلاق منتج ناجح يتجاوز التوقعات",
+"⚠️ Accounting scandal hits a company you own":"⚠️ فضيحة محاسبية تضرب شركة تملكها",
+"💱 Currency crisis hits an emerging market you hold":"💱 أزمة عملة تضرب سوقاً ناشئاً تستثمر فيه",
+"🦠 A new pandemic triggers a sudden market crash":"🦠 جائحة جديدة تُشعل انهياراً مفاجئاً في السوق",
+/* descriptions */
+"Inflation ran hot for a third straight month, forcing a larger-than-expected hike. Borrowing costs jump, high-growth tech looks expensive, and traders are pricing in a possible slowdown.":"ارتفع التضخم للشهر الثالث على التوالي، ما فرض رفعاً أكبر من المتوقع. تقفز تكاليف الاقتراض، وتبدو أسهم التقنية عالية النمو مكلفة، ويسعّر المتداولون تباطؤاً محتملاً.",
+"A leading AI-chip maker you hold beat revenue by 28% and lifted forward guidance, citing surging data-center demand. The stock gaps up 12% pre-market and the whole sector is euphoric.":"تجاوزت شركة رقائق ذكاء اصطناعي تملكها الإيرادات بنسبة 28% ورفعت توجيهاتها المستقبلية، مشيرةً إلى طلب متصاعد على مراكز البيانات. يقفز السهم 12% قبل الافتتاح وتسود النشوة القطاع بأكمله.",
+"A geopolitical flare-up disrupted a major shipping route, and crude jumped double digits. Energy stocks surge, airlines and shippers get hit, and inflation worries return.":"اضطراب جيوسياسي عطّل ممراً ملاحياً رئيسياً، فقفز الخام بنسبة مزدوجة. ترتفع أسهم الطاقة، وتتضرر شركات الطيران والشحن، وتعود مخاوف التضخم.",
+"A mid-size bank failed overnight after a deposit run, and investors fear which lender is next. Financial stocks are selling off hard while money rotates into safe havens.":"أفلس بنك متوسط الحجم بين ليلة وضحاها بعد تهافت على السحب، ويخشى المستثمرون من التالي. تتراجع الأسهم المالية بقوة بينما تتجه الأموال إلى الملاذات الآمنة.",
+"A consumer-tech company you own unveiled a product that sold out in hours, with reviewers raving. The stock rises 8% and analysts race to lift targets.":"كشفت شركة تقنية استهلاكية تملكها عن منتج نفد خلال ساعات، وأشاد به المراجعون. يرتفع السهم 8% ويتسابق المحللون لرفع الأهداف.",
+"A short-seller report alleges a large holding overstated revenue, and an SEC inquiry is rumored. The stock drops 18% and management's credibility is suddenly in question.":"تقرير بائع على المكشوف يزعم أن إحدى حيازاتك الكبيرة ضخّمت إيراداتها، وتتردد شائعات عن تحقيق رقابي. يهبط السهم 18% وتصبح مصداقية الإدارة موضع شك.",
+"An emerging-market currency you're exposed to fell 15% as capital flees and the central bank hikes to defend it. Local stocks tumble in dollar terms and volatility spikes.":"هبطت عملة سوق ناشئ لديك انكشاف عليها بنسبة 15% مع هروب رؤوس الأموال ورفع البنك المركزي للفائدة دفاعاً عنها. تتهاوى الأسهم المحلية بالدولار ويقفز التقلّب.",
+"A fast-spreading outbreak prompts lockdown talk worldwide. Markets gap down across the board, travel and retail crater, while remote-tech and healthcare hold up.":"تفشٍّ سريع الانتشار يثير الحديث عن إغلاقات عالمية. تهبط الأسواق بالجملة، وينهار السفر والتجزئة، بينما تصمد التقنية عن بُعد والرعاية الصحية.",
+/* sentiment */
+"Fearful":"خائف","Greedy":"جشع","Volatile":"متقلّب","Panic":"ذعر","Optimistic":"متفائل","Anxious":"قلق","Uneasy":"متوتّر",
+/* asset names */
+"Tech Sector":"قطاع التقنية","AI Sector":"قطاع الذكاء الاصطناعي","Energy Stocks":"أسهم الطاقة","Airlines":"شركات الطيران",
+"Bank Stocks":"أسهم البنوك","Treasuries":"سندات الخزانة","Your Holding":"حيازتك","Your Chip Holding":"حيازتك من الرقائق",
+"Its Sector":"قطاعها","Competitor":"المنافس","Suppliers":"المورّدون","EM Fund (USD)":"صندوق أسواق ناشئة (دولار)",
+"US Dollar":"الدولار الأمريكي","Global Markets":"الأسواق العالمية","Travel & Retail":"السفر والتجزئة","Healthcare":"الرعاية الصحية","Cash":"النقد",
+/* risk labels */
+"Lower":"أقل","Moderate":"متوسط","Elevated":"مرتفع","High":"عالٍ",
+/* option labels */
+"Buy more tech on the dip":"شراء المزيد من التقنية عند الهبوط","Hold your positions":"الاحتفاظ بمراكزك","Sell part, add bonds":"بيع جزء وإضافة سندات","Sell everything to cash":"بيع كل شيء نقداً","Wait for the next data print":"انتظار بيانات الشهر القادم",
+"Buy more to ride momentum":"الشراء لركوب الزخم","Hold and let it run":"الاحتفاظ وترك المكسب يجري","Sell part, lock in profit":"بيع جزء وتثبيت الربح","Sell everything, take the win":"بيع كل شيء وأخذ المكسب",
+"Buy energy to catch the move":"شراء الطاقة لالتقاط الحركة","Hold a diversified book":"الاحتفاظ بمحفظة متنوعة","Sell airlines to cut losses":"بيع أسهم الطيران لوقف الخسائر","Wait one week for clarity":"الانتظار أسبوعاً للوضوح",
+"Buy quality banks cheap":"شراء بنوك جيدة بسعر رخيص","Hold and ride it out":"الاحتفاظ وتجاوز العاصفة","Sell part, raise cash":"بيع جزء ورفع السيولة","Rotate into safe havens":"التحوّل إلى الملاذات الآمنة","Wait for regulators to act":"انتظار تحرّك الجهات التنظيمية",
+"Buy more on the strength":"الشراء مع القوة","Hold and monitor sales data":"الاحتفاظ ومراقبة بيانات المبيعات","Sell part to rebalance":"بيع جزء لإعادة التوازن","Buy the beaten-down rival":"شراء المنافس المتراجع",
+"Buy the dip — overreaction?":"الشراء عند الهبوط — مبالغة؟","Hold until facts emerge":"الاحتفاظ حتى تتضح الحقائق","Sell part to reduce exposure":"بيع جزء لتقليل الانكشاف","Sell everything now":"بيع كل شيء الآن",
+"Add — valuations look cheap":"الإضافة — التقييمات تبدو رخيصة","Hold your global mix":"الاحتفاظ بمزيجك العالمي","Trim EM, add US dollar assets":"تقليص الأسواق الناشئة وإضافة أصول بالدولار","Wait for the currency to settle":"انتظار استقرار العملة",
+"Buy the crash aggressively":"الشراء بقوة في الانهيار","Hold and stay invested":"الاحتفاظ والبقاء مستثمراً","Shift toward defensives":"التحوّل نحو الأصول الدفاعية","Sell to cash, wait it out":"البيع نقداً والانتظار",
+/* impacts */
+"Tech weight 41% → 46%":"وزن التقنية 41% ← 46%","Allocation unchanged":"التوزيع دون تغيير","Tech 41% → 32%, Bonds +9%":"التقنية 41% ← 32%، السندات +9%","100% cash":"100% نقد","No change":"لا تغيير",
+"Single stock 22% → 29%":"سهم واحد 22% ← 29%","Stock 22% → 15%":"السهم 22% ← 15%","Position closed":"إغلاق المركز",
+"Energy 8% → 15%":"الطاقة 8% ← 15%","Airlines trimmed to 0%":"تقليص الطيران إلى 0%",
+"Financials 18% → 24%":"القطاع المالي 18% ← 24%","Financials 18% → 9%, cash +9%":"القطاع المالي 18% ← 9%، النقد +9%","Added gold + treasuries":"إضافة ذهب وسندات خزانة",
+"Position 15% → 20%":"المركز 15% ← 20%","Position 15% → 11%":"المركز 15% ← 11%","Added competitor 0% → 5%":"إضافة المنافس 0% ← 5%",
+"Position 12% → 17%":"المركز 12% ← 17%","Position 12% → 6%":"المركز 12% ← 6%",
+"EM 10% → 15%":"الأسواق الناشئة 10% ← 15%","EM 10% → 5%, USD +5%":"الأسواق الناشئة 10% ← 5%، الدولار +5%",
+"Equity exposure +10%":"الانكشاف على الأسهم +10%","Added healthcare + staples":"إضافة رعاية صحية وسلع أساسية","Mostly cash":"نقد بشكل أساسي",
+/* mentor feedback */
+"Adding to a falling sector can pay off long-term, but you increased concentration right as rates pressure valuations. Experienced investors average in slowly rather than all at once.":"الإضافة إلى قطاع هابط قد تُثمر على المدى الطويل، لكنك زدت التركّز في وقتٍ تضغط فيه الفائدة على التقييمات. المستثمرون المخضرمون يعزّزون تدريجياً لا دفعة واحدة.",
+"Doing nothing is a real strategy. You avoided panic-selling and kept your compounding intact, though a heavy tech tilt still leaves you exposed if hikes continue.":"عدم فعل شيء استراتيجية حقيقية. تجنّبت البيع الذعري وحافظت على تراكمك، لكن الميل الثقيل نحو التقنية يبقيك منكشفاً إن استمر رفع الفائدة.",
+"Trimming into strength in bonds is a classic rate-hike hedge — you reduced risk without abandoning the market. The trade-off is a smaller rebound if tech recovers fast.":"التقليص مع التحوّل إلى السندات تحوّط كلاسيكي ضد رفع الفائدة — خفّضت المخاطر دون هجر السوق. المقابل ارتداد أصغر إن تعافت التقنية سريعاً.",
+"Cash feels safe and removes stress, but you locked in the drawdown and now face the hard question of when to get back in. Markets often rebound before the news feels better.":"النقد يبدو آمناً ويزيل التوتر، لكنك ثبّتّ الخسارة وتواجه الآن السؤال الصعب: متى تعود؟ غالباً ما ترتد الأسواق قبل أن تتحسّن الأخبار.",
+"Waiting for the next inflation report is reasonable, but 'wait' can quietly become indecision. Define in advance what data would actually change your mind.":"انتظار تقرير التضخم القادم معقول، لكن «الانتظار» قد يتحوّل بهدوء إلى تردّد. حدّد مسبقاً أي بيانات ستغيّر رأيك فعلاً.",
+"Momentum is real, but buying after a 12% gap means chasing. One stock at ~29% of your portfolio is a concentration bet that can reverse as fast as it rose.":"الزخم حقيقي، لكن الشراء بعد قفزة 12% مطاردة. سهم واحد بنحو 29% من محفظتك رهان تركّز قد ينعكس بسرعة صعوده نفسها.",
+"Letting winners run is how big returns are made, and you captured the full move. Just stay aware that your position is now a larger share of your risk.":"ترك الرابحين يجرون هو ما يصنع العوائد الكبيرة، وقد التقطت الحركة كاملة. لكن انتبه أن مركزك صار حصة أكبر من مخاطرك.",
+"Taking some profit after a spike de-risks the position while keeping upside — a tactic pros call 'selling down to the sleeping point.' You do cap gains if the rally continues.":"جني بعض الربح بعد القفزة يقلّل مخاطر المركز مع إبقاء إمكان الصعود — أسلوب يسمّيه المحترفون «البيع حتى تنام مرتاحاً». لكنك تحدّ من المكاسب إن استمر الصعود.",
+"Booking the full gain feels great and removes single-stock risk, but you exit a business that just raised guidance — and may owe more in a taxable account. Ask what you'll do with the cash.":"تثبيت المكسب كاملاً شعور رائع ويزيل مخاطر السهم الواحد، لكنك تخرج من شركة رفعت توجيهاتها للتو. اسأل نفسك: ماذا ستفعل بالنقد؟",
+"Energy benefits directly from the shock, but supply spikes can reverse the moment the disruption eases. You're partly betting on geopolitics, which is hard to forecast.":"تستفيد الطاقة مباشرةً من الصدمة، لكن قفزات الإمداد قد تنعكس فور انفراج الاضطراب. أنت تراهن جزئياً على الجيوسياسة، وهي صعبة التنبؤ.",
+"Because you hold a mix, your energy gains offset your airline losses — that's diversification quietly doing its job. Nothing dramatic, which is exactly the point.":"لأنك تملك مزيجاً، عوّضت مكاسب الطاقة خسائر الطيران — هذا هو التنويع يؤدي عمله بهدوء. لا شيء دراماتيكي، وهذا هو المقصود تماماً.",
+"Exiting the most-hurt names limits damage if oil stays high, but if the disruption resolves quickly you'll have sold the biggest rebound candidates.":"الخروج من الأسماء الأكثر تضرراً يحدّ من الضرر إن بقي النفط مرتفعاً، لكن إن انفرج الاضطراب سريعاً تكون قد بعت أكبر المرشحين للارتداد.",
+"Supply shocks are noisy; a week can reveal whether this is temporary or structural. The cost is missing the sharpest moves in either direction.":"صدمات الإمداد صاخبة؛ وأسبوع قد يكشف إن كانت مؤقتة أم هيكلية. الكلفة هي تفويت أحدّ الحركات في أي اتجاه.",
+"Crises can create bargains in strong banks, but contagion is unpredictable and you're catching a falling knife. Size any purchase so a further drop won't force you to sell.":"قد تخلق الأزمات فرصاً في البنوك القوية، لكن العدوى غير متوقّعة وأنت تلتقط سكيناً هابطاً. حجّم أي شراء بحيث لا يجبرك هبوط إضافي على البيع.",
+"If your banks are well-capitalized, holding avoids selling into fear. The risk is that sentiment, not fundamentals, drives prices in the short run.":"إن كانت بنوكك جيدة الرسملة، فالاحتفاظ يجنّبك البيع في الخوف. المخاطرة أن المعنويات، لا الأساسيات، هي ما يحرّك الأسعار على المدى القصير.",
+"Cutting exposure to a spreading crisis is prudent risk management, and cash gives you options if better opportunities appear. You accept a small realized loss for peace of mind.":"تقليص الانكشاف على أزمة متمدّدة إدارة مخاطر حصيفة، والنقد يمنحك خيارات إن ظهرت فرص أفضل. تقبل خسارة صغيرة محقّقة مقابل راحة البال.",
+"Moving toward gold and treasuries is a textbook flight-to-safety and it worked here. Just remember havens can lag badly once confidence returns.":"التحوّل نحو الذهب وسندات الخزانة هروب نموذجي إلى الأمان، وقد نجح هنا. لكن تذكّر أن الملاذات قد تتخلّف كثيراً حين تعود الثقة.",
+"Central banks often backstop banking panics, so waiting can be wise. But 'wait' without a trigger can mean freezing while the situation evolves against you.":"غالباً ما تدعم البنوك المركزية حالات الذعر المصرفي، فالانتظار قد يكون حكيماً. لكن «الانتظار» بلا محفّز قد يعني الجمود بينما تتطوّر الأمور ضدك.",
+"Strong launches can start multi-quarter runs, so adding isn't unreasonable. Just check whether the good news is already priced in before you pay up.":"الإطلاقات القوية قد تبدأ موجات تمتد أرباعاً، فالإضافة ليست غير معقولة. لكن تحقّق أولاً إن كانت الأخبار الجيدة مُسعّرة سلفاً قبل أن تدفع أكثر.",
+"Holding while you wait for real sell-through data is measured — hype fades, numbers don't. You participate in the move without over-committing on day one.":"الاحتفاظ بانتظار بيانات مبيعات حقيقية خطوة متّزنة — الضجيج يتلاشى والأرقام لا. تشارك في الحركة دون إفراط في الالتزام من اليوم الأول.",
+"Trimming a position that grew on good news keeps your allocation intentional rather than letting one winner dominate. The cost is slightly less upside.":"تقليص مركز نما بفعل أخبار جيدة يبقي توزيعك مقصوداً بدل ترك رابح واحد يهيمن. الكلفة صعود أقل قليلاً.",
+"Contrarian bets on the loser can work if the market overreacts, but you're fighting clear momentum and a real product gap. Have a specific reason beyond 'it's cheaper.'":"الرهانات المعاكسة على الخاسر قد تنجح إن بالغ السوق، لكنك تقاوم زخماً واضحاً وفجوة منتج حقيقية. ليكن لديك سبب محدّد أبعد من «إنه أرخص».",
+"Sometimes reports are wrong and the drop is a gift, but accounting fraud is the one problem that can take a stock to zero. Adding before the facts are known is a large gamble.":"أحياناً تكون التقارير خاطئة والهبوط هدية، لكن الاحتيال المحاسبي هو المشكلة الوحيدة التي قد تأخذ السهم إلى الصفر. الإضافة قبل اتضاح الحقائق مقامرة كبيرة.",
+"Holding avoids selling on an unproven allegation, but if fraud is confirmed, losses can deepen fast. Weigh how much of your portfolio you're willing to risk on being right.":"الاحتفاظ يجنّبك البيع على ادعاء غير مُثبت، لكن إن تأكّد الاحتيال فقد تتعمّق الخسائر سريعاً. وازن كم من محفظتك تقبل المخاطرة به مقابل أن تكون على حق.",
+"Halving the position respects the uncertainty — you stay in if it's cleared, but survive if it isn't. This 'split the difference' move is underrated in ambiguous situations.":"تنصيف المركز يحترم حالة عدم اليقين — تبقى في اللعبة إن ثبتت البراءة، وتنجو إن لم تثبت. هذه الخطوة الوسطى مُقلّل من قيمتها في المواقف الغامضة.",
+"Exiting fully removes tail risk and frees you from a broken thesis. The downside is a painful realized loss if the allegations prove false and the stock recovers.":"الخروج الكامل يزيل المخاطر المتطرفة ويحرّرك من فرضية منهارة. الجانب السلبي خسارة محقّقة مؤلمة إن تبيّن أن الاتهامات باطلة وتعافى السهم.",
+"EM assets can snap back hard once a currency stabilizes, but timing that turn is notoriously difficult and the slide may not be over. Currency risk can swamp stock picking.":"قد ترتد أصول الأسواق الناشئة بقوة فور استقرار العملة، لكن توقيت ذلك التحوّل صعب للغاية وقد لا يكون الانزلاق قد انتهى. مخاطر العملة قد تبتلع اختيارك للأسهم.",
+"Because EM is only a slice of a global portfolio, the damage is contained — a good argument for not over-allocating to any single region. Holding keeps your long-term thesis intact.":"لأن الأسواق الناشئة مجرد شريحة من محفظة عالمية، فالضرر محدود — وهي حجة جيدة لعدم الإفراط في التخصيص لأي منطقة واحدة. الاحتفاظ يبقي فرضيتك طويلة الأجل سليمة.",
+"Reducing the shaken region and leaning into strength is sensible risk control during a currency spiral. You may miss the rebound, but you cut a compounding risk.":"تقليص المنطقة المهتزّة والاتجاه نحو القوة ضبطٌ حكيم للمخاطر أثناء دوّامة عملة. قد تفوّت الارتداد، لكنك قطعت مخاطرة متراكمة.",
+"Currency crises often overshoot then stabilize, so patience can be rewarded. The danger is that 'waiting' becomes hoping — decide what stabilization actually looks like.":"غالباً ما تتجاوز أزمات العملة حدّها ثم تستقر، فقد يُكافأ الصبر. الخطر أن يتحوّل «الانتظار» إلى تمنٍّ — حدّد كيف يبدو الاستقرار فعلاً.",
+"History rewards buyers of severe panics, but nobody rings a bell at the bottom and drawdowns can extend. Deploying in tranches would keep dry powder for a lower low.":"يكافئ التاريخ من يشترون في حالات الذعر الشديد، لكن لا أحد يقرع جرساً عند القاع وقد تمتد الخسائر. الشراء على دفعات يُبقي لديك ذخيرة لقاعٍ أدنى.",
+"Staying invested through crashes is what captures the recovery — most gains cluster in a few sharp rebound days. The discomfort is the price of that admission.":"البقاء مستثمراً خلال الانهيارات هو ما يلتقط التعافي — إذ تتركّز معظم المكاسب في أيام ارتداد قليلة وحادة. وعدم الارتياح هو ثمن الدخول.",
+"Rotating toward healthcare and staples softened the blow while keeping you invested. You may lag when the cyclical rebound comes, but you sleep better now.":"التحوّل نحو الرعاية الصحية والسلع الأساسية خفّف الضربة مع إبقائك مستثمراً. قد تتخلّف عند الارتداد الدوري، لكنك تنام مرتاحاً الآن.",
+"Cash removes the pain, but re-entry is the hard part — markets often bottom while headlines are still terrifying. Set a rule now for how you'll get back in.":"النقد يزيل الألم، لكن العودة هي الجزء الصعب — فالأسواق كثيراً ما تصنع قاعها والعناوين لا تزال مرعبة. ضع الآن قاعدة لكيفية عودتك.",
+/* lessons */
+"Averaging down works only if you also manage position size.":"التعزيز عند الهبوط ينجح فقط إذا أدرت حجم المركز أيضاً.",
+"Time in the market usually beats timing the market.":"الوقت في السوق يتفوّق عادةً على توقيت السوق.",
+"Rebalancing turns volatility into a discipline, not a threat.":"إعادة التوازن تحوّل التقلّب إلى انضباط لا إلى تهديد.",
+"Being out of the market is itself a risky bet.":"الخروج من السوق هو بحد ذاته رهان محفوف بالمخاطر.",
+"Know in advance what news would make you act.":"اعرف مسبقاً أي خبر يدفعك للتحرّك.",
+"Great company ≠ great price. Valuation still matters.":"الشركة العظيمة ≠ السعر العظيم. التقييم يبقى مهماً.",
+"Let winners run — but know how big they've become.":"دع الرابحين يجرون — لكن اعرف كم كبروا.",
+"You never go broke taking a sensible profit.":"لن تُفلس أبداً بجني ربح معقول.",
+"Selling a winner has an opportunity cost, not just a payoff.":"بيع الرابح له كلفة فرصة بديلة، لا مكسب فقط.",
+"Chasing a headline is speculation, not investing.":"مطاردة العناوين مضاربة لا استثمار.",
+"Diversification across asset types cushions single-sector shocks.":"التنويع بين أنواع الأصول يخفّف صدمات القطاع الواحد.",
+"Cutting a loser is valid — just not purely out of fear.":"قطع الخاسر قرار سليم — لكن ليس بدافع الخوف وحده.",
+"Patience is cheap when the outcome is genuinely unknown.":"الصبر رخيص حين تكون النتيجة مجهولة فعلاً.",
+"The best long-term entries feel the worst in the moment.":"أفضل نقاط الدخول طويلة الأجل هي الأسوأ شعوراً في لحظتها.",
+"Markets can stay irrational longer than they feel survivable.":"قد تبقى الأسواق غير عقلانية لفترة أطول مما تحتمله أعصابك.",
+"Reducing risk in uncertainty is defense, not defeat.":"تقليل المخاطر في عدم اليقين دفاع لا هزيمة.",
+"Defensive sectors are shock absorbers, not the whole engine.":"القطاعات الدفاعية ممتصّات صدمات، لا المحرّك كله.",
+"A plan with triggers beats reacting headline by headline.":"خطة بمحفّزات محدّدة أفضل من ردّ فعل مع كل عنوان.",
+"Buy the business and the price — not just the excitement.":"اشترِ الشركة والسعر — لا الحماس وحده.",
+"Let evidence, not enthusiasm, size your conviction.":"دع الأدلة لا الحماس تحدّد حجم قناعتك.",
+"Rebalancing keeps a portfolio from quietly becoming a single bet.":"إعادة التوازن تمنع المحفظة من التحوّل بهدوء إلى رهان واحد.",
+"Cheap can get cheaper without a catalyst to turn it.":"الرخيص قد يزداد رخصاً ما لم يوجد محفّز يعكسه.",
+"When the numbers themselves are in doubt, so is everything.":"حين تكون الأرقام نفسها موضع شك، فكل شيء موضع شك.",
+"Governance and trust are part of a company's value.":"الحوكمة والثقة جزء من قيمة الشركة.",
+"Position sizing is your first defense against the unknown.":"تحجيم المركز هو خط دفاعك الأول أمام المجهول.",
+"Protecting capital is the first rule; you can't compound from zero.":"حماية رأس المال هي القاعدة الأولى؛ فلا تراكم من الصفر.",
+"Currency moves can dwarf the returns of the underlying assets.":"تحرّكات العملة قد تقزّم عوائد الأصول نفسها.",
+"Geographic diversification limits any one country's blow-up.":"التنويع الجغرافي يحدّ من أثر انهيار أي دولة بمفردها.",
+"Define your exit and entry rules before emotion takes over.":"حدّد قواعد الخروج والدخول قبل أن تتحكّم العاطفة.",
+"A diversified portfolio turns a shock into a wash.":"المحفظة المتنوعة تحوّل الصدمة إلى تعادل.",
+"Missing the 10 best days can halve long-run returns.":"تفويت أفضل 10 أيام قد يخفض العوائد طويلة الأجل للنصف.",
+"Emotional discipline matters most exactly when it's hardest.":"الانضباط العاطفي يهم أكثر ما يكون حين يصعب أكثر ما يكون.",
+"In a panic, survival matters more than being early.":"في الذعر، النجاة أهم من السبق.",
+"You can act decisively without betting everything on one view.":"يمكنك التصرّف بحزم دون المراهنة بكل شيء على رأي واحد.",
+/* scenario chrome */
+"New AI scenario generated":"تم توليد سيناريو جديد بالذكاء الاصطناعي",
+/* leaderboard row labels */
+"Best Strategy":"أفضل استراتيجية","Profit":"الربح","Risk":"المخاطر","you":"أنت",
+"Strategic Score breakdown":"تفصيل الدرجة الاستراتيجية","Risk mgmt":"إدارة المخاطر","Consistency":"الاتساق",
+"Crisis response":"الاستجابة للأزمات","Investment logic":"منطق الاستثمار",
+"Round simulated — ranks updated":"تمت محاكاة الجولة — حُدّث الترتيب",
+/* toasts */
+"Complete a lesson to unlock Crises":"أكمل درساً لفتح الأزمات",
+"Survive a crisis to unlock AI Scenarios":"انجُ من أزمة لفتح سيناريوهات الذكاء الاصطناعي",
+"You've completed every lesson!":"لقد أكملت كل الدروس!",
+/* coach quick replies */
+"Why did my portfolio drop?":"لماذا هبطت محفظتي؟",
+"Am I too concentrated?":"هل تركّزي مرتفع أكثر من اللازم؟",
+"What should I learn next?":"ماذا أتعلّم بعد ذلك؟",
+"Show my performance":"اعرض أدائي",
+"What's my risk level?":"ما مستوى مخاطرتي؟",
+"What mistakes am I making?":"ما الأخطاء التي أرتكبها؟",
+"Let me analyze that for you…":"دعني أحلّل ذلك لك…",
+"You held heavy tech exposure and rates rose — tech fell hardest. Concentration amplified the move. Trimming to ~30% would cushion the next shock.":"كان لديك انكشاف كبير على التقنية وارتفعت الفائدة — فهبطت التقنية بأشدّ ما يكون. التركّز ضخّم الحركة. تقليصها إلى نحو 30% سيخفّف الصدمة القادمة.",
+"A little. Tech is about 60% of your practice portfolio. I'd aim for 30–40% and add bonds or gold to smooth volatility.":"قليلاً. تشكّل التقنية نحو 60% من محفظتك التدريبية. أنصح بـ30–40% مع إضافة سندات أو ذهب لتنعيم التقلّب.",
+"Position sizing is your weakest area. Finish it and you'll unlock the next topic.":"تحجيم المراكز هو أضعف مجالاتك. أكمله وستفتح الموضوع التالي.",
+"Performance: decision quality is trending up as you complete lessons and scenarios. Learning velocity is strong.":"الأداء: جودة قراراتك تتحسّن مع إكمالك للدروس والسيناريوهات. وتيرة تعلّمك قوية.",
+"Risk level: Balanced (47%). Diversification is solid; your main drag is reacting emotionally during crashes. Want a drill?":"مستوى المخاطر: متوازن (47%). التنويع جيد؛ وعائقك الأساسي هو ردّ الفعل العاطفي أثناء الانهيارات. هل تريد تدريباً؟",
+"Most common mistake so far: over-weighting one asset in exercises. It's improving as you practice.":"أكثر خطأ متكرّر حتى الآن: الإفراط في وزن أصل واحد في التمارين. وهو يتحسّن مع الممارسة.",
+/* ===== remaining in-app static chrome ===== */
+"INVEST · LEARN · GROW":"استثمر · تعلّم · انمُ",
+"Stage 1 · AI Skill Assessment":"المرحلة 1 · تقييم المهارات بالذكاء الاصطناعي",
+"Let's find your":"لنكتشف","investing level":"مستواك الاستثماري",
+"Answer a few questions. My AI reads your knowledge, risk awareness, and decision-making — then builds a learning journey just for you.":"أجب عن بعض الأسئلة. يقرأ الذكاء الاصطناعي معرفتك ووعيك بالمخاطر وطريقة اتخاذك للقرار، ثم يبني لك رحلة تعلّم خاصة بك.",
+"Stage 1 · Assessment":"المرحلة 1 · التقييم","AI ANALYSIS":"تحليل الذكاء الاصطناعي","Stage 1 · Result":"المرحلة 1 · النتيجة",
+"Start my journey":"ابدأ رحلتي","Stage 2 · Interactive Learning":"المرحلة 2 · تعلّم تفاعلي","🔥 5-day streak":"🔥 5 أيام متتالية",
+"Continue to mini quiz":"المتابعة للاختبار القصير","Stage 2 · Mini quiz":"المرحلة 2 · اختبار قصير",
+"Continue to exercise":"المتابعة للتمرين","Stage 2 · Practical exercise":"المرحلة 2 · تمرين عملي",
+"🏢 Tech Stocks":"🏢 أسهم التقنية","🏦 Bonds":"🏦 السندات","🥇 Gold":"🥇 الذهب",
+"Submit exercise":"إرسال التمرين","Coins":"العملات","mastery ↑":"الإتقان ↑",
+"NEXT, RECOMMENDED FOR YOU":"التالي، موصى به لك","Stage 3 unlocked":"فُتحت المرحلة 3","Back to journey":"العودة للرحلة",
+"Stage 3 · Historical Crises":"المرحلة 3 · أزمات تاريخية","Stage 3 · Live decision":"المرحلة 3 · قرار مباشر",
+"📰 Breaking:":"📰 عاجل:","Stage 3 · AI Debrief":"المرحلة 3 · تحليل الذكاء الاصطناعي","Back to crises":"العودة للأزمات",
+"Stage 4 · AI-Generated Market":"المرحلة 4 · سوق مُولّد بالذكاء الاصطناعي","Live Scenarios":"سيناريوهات حيّة","● Live":"● مباشر",
+"MARKET GENERATION AI":"ذكاء توليد السوق",
+"I create a unique market event every round — no two players see the same market. React well and your risk score climbs.":"أُولّد حدثاً سوقياً فريداً كل جولة — لا يرى لاعبان السوق نفسه. أحسِن التفاعل وسترتفع درجة إدارتك للمخاطر.",
+"Your outcome":"نتيجتك","Profit / Loss":"الربح / الخسارة","Portfolio value":"قيمة المحفظة","Portfolio impact":"الأثر على المحفظة","Risk level":"مستوى المخاطر",
+"↻ Generate new scenario":"↻ توليد سيناريو جديد","Stage 5 · AI Coach":"المرحلة 5 · مدرب الذكاء الاصطناعي","Rise":"رايز",
+"Diversification is solid; emotional reactions during crashes pull this down.":"التنويع جيد؛ لكن ردود الفعل العاطفية أثناء الانهيارات تخفض هذا المستوى.",
+"Stage 6 · Rewards & Gamification":"المرحلة 6 · المكافآت والتحفيز","Bank Pts":"نقاط البنك",
+"First Investment":"أول استثمار","Crisis Survivor":"ناجٍ من أزمة","Risk Expert":"خبير مخاطر",
+"+50 XP · ends in 6h":"+50 خبرة · ينتهي خلال 6 ساعات","+300 XP + badge · 4 days left":"+300 خبرة + وسام · تبقّت 4 أيام",
+"Completed assessment ✓":"أكمل التقييم ✓","First lesson complete ✓":"أكمل أول درس ✓","Survived first crisis ✓":"نجا من أول أزمة ✓",
+"Trade 5 AI scenarios":"خُض 5 سيناريوهات ذكاء اصطناعي","Reach Advanced level":"الوصول إلى المستوى المتقدّم",
+"Stage 7 · Banking Loyalty":"المرحلة 7 · ولاء البنك","Concept integration":"تكامل مفاهيمي","Concept":"المفهوم","How it works":"كيف يعمل",
+"Learning":"تعلّم","achievements":"إنجازات","Reward":"مكافأة","points":"نقاط","Bank loyalty":"ولاء البنك","program":"برنامج",
+"Your in-app achievements build a financial-wellness profile that partner banks can reward — turning learning into real-world value.":"تبني إنجازاتك داخل التطبيق ملفاً للعافية المالية يمكن للبنوك الشريكة مكافأته — فيتحوّل التعلّم إلى قيمة واقعية.",
+"Your convertible balance":"رصيدك القابل للتحويل","Bank Points":"نقاط البنك","≈ SAR 24.50 in partner rewards":"≈ 24.50 ريال في مكافآت الشركاء",
+"Redeem (concept)":"استبدال (مفهوم)","Cashback":"استرداد نقدي","SAR 24 to your account":"24 ريالاً إلى حسابك","Redeem":"استبدال",
+"Reward points":"نقاط المكافآت","Transfer to bank loyalty program":"التحويل إلى برنامج ولاء البنك",
+"Customer benefits":"مزايا العميل","Fee waivers · premium perks":"إعفاء من الرسوم · مزايا مميّزة","WHY BANKS CARE":"لماذا تهتم البنوك",
+"A financially literate, risk-aware customer is a lower-risk, higher-value one. Learning data becomes a rewardable signal.":"العميل المثقّف مالياً والواعي بالمخاطر أقل خطورةً وأعلى قيمة. وتصبح بيانات التعلّم إشارة تستحق المكافأة.",
+"Strategic Leaderboard":"لوحة الصدارة الاستراتيجية","Score · Profit · Risk":"الدرجة · الربح · المخاطر",
+"⚠︎ Team names and scores are illustrative sample data to demonstrate the Strategic Score system — not real teams or real financial results.":"⚠︎ أسماء الفرق ودرجاتها بيانات توضيحية لعرض نظام الدرجة الاستراتيجية — وليست فرقاً حقيقية أو نتائج مالية فعلية.",
+"Rise · Stage 5 Coach":"رايز · مدرب المرحلة 5","AI Investment Advisor · Online":"مستشار استثمار بالذكاء الاصطناعي · متصل",
+"Hi, I'm Rise. I follow you through every stage — I analyze your decisions, explain mistakes, measure your risk, and track progress. Ask me anything.":"مرحباً، أنا رايز. أرافقك في كل مرحلة — أحلّل قراراتك، وأشرح الأخطاء، وأقيس مخاطرك، وأتابع تقدّمك. اسألني أي شيء.",
+"What next?":"ما التالي؟","📈 Performance":"📈 الأداء","🛡️ Risk level":"🛡️ مستوى المخاطر","⚠️ My mistakes":"⚠️ أخطائي",
+"🏆 Leaderboard":"🏆 لوحة الصدارة","Coach chat":"محادثة المدرب",
+"Locked":"مقفل","Next":"التالي","Completed":"مكتمل",
+"Emotional Discipline / Risk Awareness":"الانضباط العاطفي / الوعي بالمخاطر",
+"portfolio drawdown":"انخفاض المحفظة",
+"Complete the assessment and I'll build a path around your weakest areas first.":"أكمل التقييم وسأبني لك مساراً يبدأ بأضعف مجالاتك أولاً.",
+
+"Complete earlier lessons first":"أكمل الدروس السابقة أولاً",
+"Try a crisis simulation":"جرّب محاكاة أزمة","Continue journey":"متابعة الرحلة",
+"Team Alpha":"فريق ألفا","Team Beta":"فريق بيتا","Team Gamma":"فريق غاما","Team Delta":"فريق دلتا","Your Team":"فريقك",
+"Topic":"الموضوع",
+"1 · Assessment":"1 · التقييم","2 · Learning":"2 · التعلّم","3 · Crises":"3 · الأزمات","4 · Scenarios":"4 · السيناريوهات","5 · Coach Insights":"5 · رؤى المدرب","6 · Rewards":"6 · المكافآت","7 · Banking":"7 · الخدمات المصرفية",
+"1 Assessment":"1 التقييم","2 Learning":"2 التعلّم","3 Crises":"3 الأزمات","4 AI Scenarios":"4 سيناريوهات الذكاء الاصطناعي","5 Coach":"5 المدرب","6 Rewards":"6 المكافآت","7 Banking":"7 الخدمات المصرفية",
+"↺ Restart (clears saved data)":"↺ إعادة التشغيل (يمسح البيانات المحفوظة)",
+/* ===== challenge system ===== */
+"Done":"تمّ","Go":"انطلق","Challenge accepted":"تم قبول التحدي","Challenge complete!":"اكتمل التحدي!",
+"Trade an AI scenario":"خُض سيناريو ذكاء اصطناعي",
+"+50 XP":"+50 خبرة","+300 XP + badge":"+300 خبرة + وسام","+80 XP":"+80 خبرة",
+"AI Scenarios unlocked":"فُتحت سيناريوهات الذكاء الاصطناعي",
+/* ===== expanded mini-quiz bank (scenario-based) ===== */
+"You have SAR 5,000 you won't need for 10 years. The smartest first move is to…":"لديك 5,000 ريال لن تحتاجها لعشر سنوات. أذكى خطوة أولى هي…",
+"Put it all in one stock a friend hyped":"وضعها كلها في سهم واحد روّج له صديق",
+"Invest in a diversified fund and let it compound":"استثمارها في صندوق متنوّع وتركها تتراكم",
+"Keep it in cash so it never drops":"إبقاؤها نقداً كي لا تنخفض أبداً",
+"Right — a long horizon plus diversified, compounding growth is the core of investing.":"صحيح — الأفق الطويل مع النمو المتنوّع المتراكم هو جوهر الاستثمار.",
+"With a 10-year horizon, diversified compounding growth beats a single hot tip or idle cash.":"مع أفق عشر سنوات، يتفوّق النمو المتنوّع المتراكم على نصيحة ساخنة واحدة أو نقد خامل.",
+"A colleague doubled their money in a month on a meme stock. The wise takeaway is…":"ضاعف زميل أمواله في شهر عبر «سهم رائج». الدرس الحكيم هو…",
+"Copy them with your savings immediately":"تقليده فوراً بمدّخراتك",
+"That's speculation and luck — not a repeatable strategy":"تلك مضاربة وحظ — لا استراتيجية قابلة للتكرار",
+"Borrow money to catch up":"اقتراض المال للّحاق به",
+"Exactly — one lucky run isn't a strategy you can rely on.":"تماماً — مكسب محظوظ واحد ليس استراتيجية يمكن الاعتماد عليها.",
+"A single lucky, speculative win isn't a repeatable strategy — don't chase it with your savings.":"مكسب مضاربي محظوظ واحد ليس استراتيجية قابلة للتكرار — لا تطارده بمدّخراتك.",
+"You're about to put 90% of your savings into one stock you love. A risk-managed move is to…":"أنت على وشك وضع 90% من مدّخراتك في سهم واحد تحبّه. الخطوة المُدارة للمخاطر هي…",
+"Go all-in — conviction is everything":"المخاطرة بكل شيء — القناعة هي كل شيء",
+"Cap it at a smaller share so one loss can't sink you":"تحديد حصّة أصغر كي لا تُغرقك خسارة واحدة",
+"Wait for it to fall 50%, then go all-in":"الانتظار حتى يهبط 50% ثم المخاطرة بكل شيء",
+"Right — sizing the position so no single loss is fatal is the heart of risk management.":"صحيح — تحجيم المركز بحيث لا تكون أي خسارة قاتلة هو جوهر إدارة المخاطر.",
+"Risk management means sizing positions so one bad outcome can't wipe you out — cap the bet.":"إدارة المخاطر تعني تحجيم المراكز بحيث لا تمحوك نتيجة سيئة واحدة — حُدّ من حجم الرهان.",
+"Your portfolio is down 15% and you feel anxious every day. The healthiest response is to…":"محفظتك منخفضة 15% وتشعر بالقلق كل يوم. أسلم استجابة هي…",
+"Sell everything to stop the stress":"بيع كل شيء لإيقاف التوتّر",
+"Check your position sizes fit your risk tolerance, then hold":"التأكّد من أن أحجام مراكزك تناسب تحمّلك للمخاطر ثم الاحتفاظ",
+"Double down to win it back faster":"المضاعفة لاستعادتها أسرع",
+"Correct — daily anxiety is a sign your risk is too high; adjust sizing, don't panic-sell.":"صحيح — القلق اليومي إشارة إلى أن مخاطرتك مرتفعة؛ عدّل التحجيم ولا تبع بذعر.",
+"Constant anxiety signals oversized risk. Right-size to your tolerance rather than panic-selling or doubling down.":"القلق المستمر يشير إلى مخاطرة مفرطة. اضبط الحجم وفق تحمّلك بدل البيع الذعري أو المضاعفة.",
+"Which choice takes the LEAST risk of a catastrophic, unrecoverable loss?":"أي خيار ينطوي على أقل مخاطرة لخسارة كارثية لا يمكن تعويضها؟",
+"100% in one high-growth stock":"100% في سهم واحد عالي النمو",
+"A mix sized so no single loss is fatal":"مزيج محجّم بحيث لا تكون أي خسارة قاتلة",
+"All savings into one crypto coin":"كل المدّخرات في عملة رقمية واحدة",
+"Exactly — spreading and sizing risk is what prevents a knockout blow.":"تماماً — توزيع المخاطر وتحجيمها هو ما يمنع الضربة القاضية.",
+"Concentrating everything in one bet risks a fatal loss; a sized, spread mix protects you.":"تركيز كل شيء في رهان واحد يخاطر بخسارة قاتلة؛ والمزيج المحجّم الموزّع يحميك.",
+"Which portfolio is genuinely diversified?":"أي محفظة متنوّعة فعلاً؟",
+"You own 10 tech stocks. Why isn't that well diversified?":"تملك 10 أسهم تقنية. لماذا لا يُعدّ ذلك تنويعاً جيداً؟",
+"It is — 10 stocks is plenty":"إنه كذلك — 10 أسهم تكفي",
+"They tend to move together, so they don't offset each other":"تميل للتحرّك معاً، فلا يعوّض بعضها بعضاً",
+"Because tech is always risky":"لأن التقنية دائماً محفوفة بالمخاطر",
+"Correct — assets that move together don't cushion each other; that's not diversification.":"صحيح — الأصول التي تتحرّك معاً لا تخفّف عن بعضها؛ وهذا ليس تنويعاً.",
+"Ten tech names tend to rise and fall together, so they don't offset one another — that's still concentrated.":"عشرة أسماء تقنية تميل للصعود والهبوط معاً، فلا يعوّض بعضها بعضاً — وهذا يبقى تركّزاً.",
+"A sector in your mix crashes 40%, but your whole portfolio only dips 8%. Why?":"ينهار قطاع في مزيجك 40%، لكن محفظتك كلها تنخفض 8% فقط. لماذا؟",
+"Pure luck":"محض حظ",
+"Diversification spread risk across assets that didn't all fall together":"وزّع التنويع المخاطر على أصول لم تهبط جميعها معاً",
+"The crash wasn't real":"لم يكن الانهيار حقيقياً",
+"Exactly — that cushioning effect is diversification doing its job.":"تماماً — هذا التخفيف هو التنويع يؤدّي عمله.",
+"The small dip is diversification at work: uncorrelated assets absorbed the sector's crash.":"الانخفاض الصغير هو التنويع في العمل: أصول غير مترابطة امتصّت انهيار القطاع.",
+"The market is euphoric and everyone is buying. A disciplined investor…":"السوق في نشوة والجميع يشتري. المستثمر المنضبط…",
+"Headlines scream 'MARKET CRASH — SELL NOW!'. Your first move is to…":"تصرخ العناوين «انهيار السوق — بِع الآن!». خطوتك الأولى هي…",
+"Sell immediately to feel safe":"البيع فوراً للشعور بالأمان",
+"Pause, revisit your plan, and avoid reacting to fear":"التمهّل ومراجعة خطتك وتجنّب ردّ فعل الخوف",
+"Buy the most-hyped 'safe' stock":"شراء السهم «الآمن» الأكثر رواجاً",
+"Right — reacting to headlines is how investors buy high and sell low; stick to the plan.":"صحيح — ردّ الفعل على العناوين هو كيف يشتري المستثمرون بسعر مرتفع ويبيعون بمنخفض؛ التزم بالخطة.",
+"Fear-driven selling on headlines usually locks in losses. Pause and follow your plan instead.":"البيع بدافع الخوف على العناوين يثبّت الخسائر عادةً. تمهّل واتبع خطتك بدلاً من ذلك.",
+"Everyone is buying a soaring stock 'before it's too late.' That urge is…":"الجميع يشتري سهماً محلّقاً «قبل فوات الأوان». هذا الاندفاع هو…",
+"A reliable buy signal":"إشارة شراء موثوقة",
+"FOMO — an emotional driver, not analysis":"خوف الفوات — دافع عاطفي لا تحليل",
+"Proof the stock is safe":"دليل على أن السهم آمن",
+"Exactly — FOMO is emotion, not evidence; it often marks the top.":"تماماً — خوف الفوات عاطفة لا دليل؛ وغالباً ما يشير إلى القمة.",
+"That's FOMO — an emotional pull, not analysis. Crowd excitement isn't a reason to buy.":"هذا خوف الفوات — جذب عاطفي لا تحليل. حماس الجموع ليس سبباً للشراء.",
+"Over 10 years, missing just the market's 10 best days would most likely…":"على مدى 10 سنوات، تفويت أفضل 10 أيام في السوق سيؤدّي على الأرجح إلى…",
+"Barely change your returns":"تغيير عوائدك بالكاد",
+"Roughly halve your long-run returns":"خفض عوائدك طويلة الأجل إلى النصف تقريباً",
+"Double your returns":"مضاعفة عوائدك",
+"Right — the best days cluster near the worst; leaving means missing the rebound.":"صحيح — أفضل الأيام تتجمّع قرب أسوأها؛ والخروج يعني تفويت الارتداد.",
+"The strongest days often follow the worst — miss them and long-run returns can roughly halve.":"غالباً ما تلي أقوى الأيام أسوأها — تفويتها قد يخفض العوائد طويلة الأجل إلى النصف تقريباً.",
+"Markets fall 20% and you have a 15-year horizon. The long-term move is to…":"تهبط الأسواق 20% ولديك أفق 15 عاماً. الخطوة طويلة الأجل هي…",
+"Sell and wait for 'certainty'":"البيع وانتظار «اليقين»",
+"Keep investing on your plan — downturns are part of the journey":"مواصلة الاستثمار وفق خطتك — الانخفاضات جزء من الرحلة",
+"Stop investing for good":"التوقّف عن الاستثمار نهائياً",
+"Exactly — with a long horizon, downturns are buying opportunities, not exits.":"تماماً — مع أفق طويل، الانخفاضات فرص شراء لا مخارج.",
+"With 15 years ahead, staying invested through the dip beats selling for a 'certainty' that never comes.":"مع 15 عاماً أمامك، البقاء مستثمراً خلال الهبوط أفضل من البيع بحثاً عن «يقين» لا يأتي أبداً.",
+"Right — mixing asset types and sectors that don't move together is real diversification.":"صحيح — مزج أنواع الأصول والقطاعات التي لا تتحرّك معاً هو التنويع الحقيقي.",
+"Real diversification mixes asset types and sectors that don't all rise and fall together.":"التنويع الحقيقي يمزج أنواع أصول وقطاعات لا تصعد وتهبط جميعها معاً.",
+/* ===== Settings screen ===== */
+"Preferences":"التفضيلات",
+"Change the application language.":"تغيير لغة التطبيق.",
+"Start a new learning journey.":"ابدأ رحلة تعلّم جديدة.",
+"About & Legal":"حول التطبيق والأحكام",
+"About Rise":"حول رايز",
+"Information about the platform.":"معلومات عن المنصّة.",
+"Rise is an AI-powered investment education platform. It turns learning into a guided journey — a personalized skill assessment, interactive lessons, historical crisis simulations, and AI-generated market scenarios.":"رايز منصّة لتعليم الاستثمار مدعومة بالذكاء الاصطناعي. تحوّل التعلّم إلى رحلة موجّهة — تقييم مهارات مخصّص، ودروس تفاعلية، ومحاكاة لأزمات تاريخية، وسيناريوهات سوق مُولّدة بالذكاء الاصطناعي.",
+"The purpose of Rise is to build genuine financial capability: it focuses on investment education, decision training, and risk awareness, so people learn to make calmer, better-informed decisions before real money is involved.":"هدف رايز بناء قدرة مالية حقيقية: فهو يركّز على تعليم الاستثمار، وتدريب اتخاذ القرار، والوعي بالمخاطر، ليتعلّم الناس اتخاذ قرارات أهدأ وأكثر اطّلاعاً قبل إشراك أموال حقيقية.",
+"Privacy Policy":"سياسة الخصوصية",
+"View the privacy policy.":"عرض سياسة الخصوصية.",
+"This prototype stores your progress and preferences — language, assessment result, learning path, XP, coins, and unlocked stages — locally on your own device using your browser's storage.":"يخزّن هذا النموذج تقدّمك وتفضيلاتك — اللغة، ونتيجة التقييم، ومسار التعلّم، ونقاط الخبرة، والعملات، والمراحل المفتوحة — محلياً على جهازك باستخدام تخزين المتصفّح.",
+"No account is required and this data is not uploaded to a server or shared with third parties. Clearing your browser data or using Reset Progress removes it. As an MVP prototype, this is a simplified placeholder policy, not a legal document.":"لا يتطلّب الأمر حساباً، ولا تُرفع هذه البيانات إلى خادم ولا تُشارك مع أطراف ثالثة. ويؤدّي مسح بيانات المتصفّح أو استخدام «إعادة ضبط التقدّم» إلى حذفها. وبوصفه نموذجاً أوّلياً، فهذه سياسة مبسّطة توضيحية وليست وثيقة قانونية.",
+"Terms & Conditions":"الشروط والأحكام",
+"View terms of use.":"عرض شروط الاستخدام.",
+"Rise is provided for educational purposes as a prototype. By using it you agree to use it for learning and personal development only.":"يُقدَّم رايز لأغراض تعليمية كنموذج أوّلي. وباستخدامك له فإنك توافق على استخدامه للتعلّم والتطوير الشخصي فقط.",
+"Disclaimer: all lessons, crisis simulations, AI scenarios, figures, and coaching are educational simulations and do not constitute financial, investment, or legal advice. Always consult a licensed professional before making real financial decisions.":"إخلاء مسؤولية: جميع الدروس ومحاكاة الأزمات وسيناريوهات الذكاء الاصطناعي والأرقام والإرشاد هي محاكاة تعليمية ولا تُعدّ نصيحة مالية أو استثمارية أو قانونية. استشر دائماً مختصّاً مرخّصاً قبل اتخاذ أي قرارات مالية حقيقية.",
+"Rise · Prototype v3":"رايز · نموذج أوّلي v3",
+"The entire app updates immediately and your choice is saved for next time.":"يُحدَّث التطبيق بالكامل فوراً ويُحفظ اختيارك للمرّة القادمة.",
+"Language, reset progress, about & legal.":"اللغة، وإعادة ضبط التقدّم، والمعلومات والأحكام.",
+"Select a language to continue":"اختر لغة للمتابعة","Choose your language":"اختر لغتك","English":"الإنجليزية",
+
+"⚠︎ Fictional training scenario — figures are AI-generated and simulated, not real market data.":"⚠︎ سيناريو تدريبي خيالي — الأرقام مُولّدة بالذكاء الاصطناعي ومُحاكاة، وليست بيانات سوق حقيقية.",
+"Correct — 80% in one sector is concentration risk.":"صحيح — 80% في قطاع واحد هي مخاطر تركّز.",
+"That's concentration risk — spreading out lowers it.":"هذه مخاطر تركّز — والتوزيع يخفّضها.",
+"S&P 500 (peak→trough)":"مؤشر S&P 500 (من القمة إلى القاع)",
+"Sources: Federal Reserve (FRED) — fred.stlouisfed.org/series/SP500 · U.S. EIA — eia.gov/todayinenergy/detail.php?id=46336":"المصادر: الاحتياطي الفيدرالي (FRED) — fred.stlouisfed.org/series/SP500 · إدارة معلومات الطاقة الأمريكية — eia.gov/todayinenergy/detail.php?id=46336"
+});
+function tr(s){
+  if(!s) return s;
+  if((state.lang||"en")!=="ar") return s;
+  const key=(""+s).trim();
+  return AR[key]!=null?AR[key]:s;
+}
+function applyLang(lang){
+  state.lang=lang; save();
+  const app=$("app"); if(app) app.setAttribute("dir", lang==="ar"?"rtl":"ltr");
+  // translate static nodes tagged with data-i18n (store original English once)
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    if(el.getAttribute("data-en")==null) el.setAttribute("data-en", el.textContent.trim());
+    const en=el.getAttribute("data-en");
+    el.textContent = lang==="ar" ? (AR[en]!=null?AR[en]:en) : en;
+  });
+  // reflect selector state — only highlight once the user has explicitly chosen
+  document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("on", !!state.langChosen && b.getAttribute("data-lang")===lang));
+  // gate the onboarding CTA behind an explicit language choice
+  const sb=$("start-btn"), hint=$("lang-hint");
+  if(sb){ if(state.langChosen){ sb.removeAttribute("disabled"); } else { sb.setAttribute("disabled",""); } }
+  if(hint) hint.style.display = state.langChosen ? "none" : "block";
+  const lv=$("set-lang-val"); if(lv) lv.textContent = lang==="ar" ? "العربية" : "English";
+  const sq=$("seqmap"); if(sq) sq.setAttribute("dir", lang==="ar"?"rtl":"ltr");
+  // localize the page shell outside the phone frame too
+  try{ document.title = lang==="ar" ? "المخاطر والصعود — تطبيق آيفون (رحلة من 7 مراحل)" : "Risk & Rise — iPhone App (7-Stage Journey)"; }catch(e){}
+  // re-render dynamic screens so generated content follows the language
+  try{ if(typeof syncHub==="function") syncHub(); }catch(e){}
+  try{ if(typeof scRender==="function") scRender(); }catch(e){}
+  try{ if(typeof renderCrisisCards==="function") renderCrisisCards(); }catch(e){}
+  try{ if(cur==="s1-quiz") renderQ(); }catch(e){}
+  try{ if(cur==="s3-stage") openCrisis(activeCrisis); }catch(e){}
+  try{ if(cur==="s5-insights") openInsights(); }catch(e){}
+  try{ if(cur==="s8-leader") renderLeaderboard(); }catch(e){}
+  try{ if(typeof syncLangPill==="function") syncLangPill(); }catch(e){}
+  try{ if(typeof authMode!=="undefined" && $("auth-title")) setAuthMode(authMode); }catch(e){}
+}
+function setLang(lang){ applyLang(lang); toast(lang==="ar"?"تم التبديل إلى العربية":"Switched to English"); }
+/* explicit user choice — required onboarding step; unlocks the Start button */
+function chooseLang(lang){
+  const first=!state.langChosen;
+  state.langChosen=true;
+  applyLang(lang);
+  save();
+  toast(lang==="ar" ? (first?"تم اختيار العربية":"تم التبديل إلى العربية") : (first?"English selected":"Switched to English"));
+  if(cur==="s9-lang") setTimeout(()=>go("s9-settings"),260);   // return to Settings after switching
+}
+
+/* ================= NAVIGATION ================= */
+const noFab=["s-onb","s-about","s-auth","s0-splash","s1-intro","s1-quiz","s1-result","s3-sim"];
+let cur="s0-splash", splashT, coachReturn="s6-home";
+function go(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+  const el=$(id); if(!el)return; el.classList.add("on"); el.scrollTop=0; cur=id;
+  const inApp=!noFab.includes(id);
+  $("tabbar").style.display=inApp?"flex":"none";
+  $("coachfab").style.display=(inApp && (typeof prefs==="undefined"||prefs.companion!==false))?"grid":"none";
+  updateSeq(id);
+}
+function showTabbar(){$("tabbar").style.display="flex";$("coachfab").style.display=(typeof prefs==="undefined"||prefs.companion!==false)?"grid":"none";}
+function setTab(t){document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));const el=$(t);if(el)el.classList.add("on");}
+const stageOf={ "s1-intro":1,"s1-quiz":1,"s1-result":1,"s2-hub":2,"s2-lesson":2,"s2-quiz":2,"s2-exercise":2,"s2-complete":2,"s3-select":3,"s3-stage":3,"s3-debrief":3,"s4-home":4,"s5-insights":5,"s6-home":6,"s7-bank":7,"s8-leader":6,"s9-settings":6,"s9-lang":6 };
+function updateSeq(id){
+  if(id==="s0-splash"){document.querySelectorAll("#seqmap span").forEach(s=>s.classList.remove("act"));return;}
+  const st=stageOf[id]||1;
+  document.querySelectorAll("#seqmap span").forEach(s=>s.classList.toggle("act",+s.dataset.st===st));
+}
+function enterJourney(){ go("s1-intro"); }
+/* the branded landing (s0-splash) is the single entry point; it branches by state */
+function afterLanding(){
+  if(cur!=="s0-splash") return;
+  clearTimeout(splashT);
+  if(currentUser()) enterJourney();                       // signed in → into the app journey
+  else if(!DB.get("onboarded",false)) go("s-about");       // first run → game introduction
+  else goAuth();                                           // seen intro, not signed in → sign in / sign up
+}
+function startSplash(){ go("s0-splash"); clearTimeout(splashT); splashT=setTimeout(afterLanding, 2800); }
+function landingTap(){ afterLanding(); }
+function skipSplash(){ afterLanding(); }
+function enterApp(){ state.unlocked[2]=true; save(); syncHub(); showTabbar(); go("s2-hub"); setTab("t-learn"); }
+
+/* ================= AUTH · SIGN UP / SIGN IN (mock, on-device) ================= */
+let authMode="signup"; // "signup" | "signin"
+function isValidEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((e||"").trim()); }
+function getUsers(){ return DB.get("users",{})||{}; }
+function currentUser(){ const a=DB.get("auth",null); return a&&a.email?a:null; }
+function setAuthError(msg){ const el=$("auth-err"); if(el) el.textContent=msg||""; }
+function clearAuthError(){ setAuthError(""); ["auth-email","auth-pass","auth-confirm"].forEach(id=>{const el=$(id);if(el)el.classList.remove("bad");}); }
+function markBad(id){ const el=$(id); if(el) el.classList.add("bad"); }
+
+function atr(en){ return (state.lang==="ar" && AR[en]!=null) ? AR[en] : en; }
+function setAuthMode(mode){
+  authMode=mode;
+  const signup=mode==="signup";
+  // headline + value proposition stay constant — works for both new and returning users (no "Welcome back")
+  $("auth-title").textContent = atr("Start Your Investment Journey");
+  $("auth-sub").textContent   = atr("Learn investing through AI-powered guidance, risk simulations, and interactive financial education.");
+  $("auth-apple-label").textContent  = atr("Continue with Apple");
+  $("auth-google-label").textContent = atr("Continue with Google");
+  var chev = state.lang==="ar" ? "\u2039" : "\u203A"; // point the chevron with the reading direction
+  $("auth-submit").textContent = (signup ? atr("Create account") : atr("Sign in")) + "  " + chev;
+  $("auth-confirm-field").style.display = signup ? "" : "none";
+  $("auth-forgot").style.display = signup ? "none" : "block";
+  $("auth-toggle-text").textContent = signup ? atr("Already have an account?") : atr("Don't have an account?");
+  $("auth-toggle-btn").textContent  = signup ? atr("Sign in") : atr("Create account");
+  $("auth-pass").setAttribute("autocomplete", signup ? "new-password" : "current-password");
+  clearAuthError();
+}
+function toggleAuthMode(){ setAuthMode(authMode==="signup"?"signin":"signup"); }
+
+/* compact EN | ع language pill on the auth screen */
+function syncLangPill(){
+  var lang = state.lang||"en";
+  document.querySelectorAll("#auth-langpill button").forEach(function(b){
+    b.classList.toggle("on", b.getAttribute("data-plang")===lang);
+  });
+}
+function authSetLang(lang){
+  state.langChosen=true;          // an explicit pick — also satisfies the onboarding gate later
+  applyLang(lang);                // sets #app dir (RTL for ar), translates data-i18n nodes, saves
+  if(typeof authMode!=="undefined") setAuthMode(authMode); // refresh the dynamic auth strings
+  syncLangPill();
+  save();
+}
+
+function onAuthSuccess(email, provider){
+  DB.set("auth",{ email:email||"", provider:provider||"password", ts:Date.now() });
+  ["auth-email","auth-pass","auth-confirm"].forEach(id=>{const el=$(id);if(el)el.value="";});
+  clearAuthError();
+  toast(provider&&provider!=="password" ? ("Signed in with "+provider.charAt(0).toUpperCase()+provider.slice(1)) : (authMode==="signup"?"Account created":"Signed in"));
+  enterJourney(); // continue into the existing Risk & Rise journey
+}
+
+function submitAuth(){
+  const email=($("auth-email").value||"").trim().toLowerCase();
+  const pass=$("auth-pass").value||"";
+  clearAuthError();
+  if(!isValidEmail(email)){ markBad("auth-email"); setAuthError("Please enter a valid email address."); return; }
+  if(pass.length<6){ markBad("auth-pass"); setAuthError("Password must be at least 6 characters."); return; }
+  const users=getUsers();
+  if(authMode==="signup"){
+    const confirm=$("auth-confirm").value||"";
+    if(pass!==confirm){ markBad("auth-confirm"); setAuthError("Passwords do not match."); return; }
+    if(users[email]){ setAuthError("An account with this email already exists. Try signing in."); return; }
+    users[email]={ pass:pass, created:Date.now() }; DB.set("users",users);
+    onAuthSuccess(email,"password");
+  } else {
+    if(!users[email]){ markBad("auth-email"); setAuthError("No account found for this email. Create one instead."); return; }
+    if(users[email].pass!==pass){ markBad("auth-pass"); setAuthError("Incorrect password. Try again or reset it."); return; }
+    onAuthSuccess(email,"password");
+  }
+}
+function mockSocial(provider){
+  const email="demo@"+provider+".com";
+  const users=getUsers(); if(!users[email]){ users[email]={ pass:"(social)", created:Date.now(), social:provider }; DB.set("users",users); }
+  onAuthSuccess(email,provider);
+}
+function forgotPassword(){
+  const email=($("auth-email").value||"").trim().toLowerCase();
+  if(!isValidEmail(email)){ markBad("auth-email"); setAuthError("Enter your email above, then tap Forgot Password."); return; }
+  clearAuthError();
+  toast("Password reset link sent to "+email+" (demo)");
+}
+function signOut(){
+  DB.set("auth",null);
+  ["auth-email","auth-pass","auth-confirm"].forEach(id=>{const el=$(id);if(el)el.value="";});
+  setAuthMode("signin");
+  syncLangPill();
+  $("tabbar").style.display="none"; $("coachfab").style.display="none";
+  go("s-auth"); toast("Signed out");
+}
+function bootAuth(){
+  syncLangPill();
+  if(currentUser()){ startSplash(); }
+  else { setAuthMode("signup"); go("s-auth"); }
+}
+
+/* ================= FIRST-RUN: branded landing → introduction → sign in / sign up ================= */
+function goAuth(){ setAuthMode(currentUser()?"signin":"signup"); syncLangPill(); $("tabbar").style.display="none"; $("coachfab").style.display="none"; go("s-auth"); }
+/* boot always opens on the existing Risk & Rise branded landing screen */
+function boot(){
+  syncLangPill();
+  startSplash();   // s0-splash → afterLanding() branches by sign-in / onboarding state
+}
+/* ---- onboarding carousel ---- */
+let onbIndex=0;
+function onbRender(){
+  const track=$("onb-track"); if(!track) return;
+  const rtl=(state.lang==="ar");
+  track.style.transform="translateX("+(rtl?"":"-")+(onbIndex*33.3333)+"%)";
+  document.querySelectorAll("#onb-track .onb-slide").forEach((s,i)=>s.classList.toggle("act", i===onbIndex));
+  document.querySelectorAll("#onb-dots span").forEach((d,i)=>d.classList.toggle("on", i===onbIndex));
+  const lbl=$("onb-cta-label");
+  if(lbl){ const last=onbIndex===2; const en=last?"Get Started":"Continue"; lbl.setAttribute("data-en",en); lbl.textContent=(state.lang==="ar"&&AR[en]!=null)?AR[en]:en; }
+}
+function startOnboarding(){ onbIndex=0; go("s-onb"); onbRender(); }
+function onbGo(i){ onbIndex=Math.max(0,Math.min(2,i)); onbRender(); }
+function onbNext(){ if(onbIndex<2) onbGo(onbIndex+1); else go("s-about"); }
+function onbSkip(){ go("s-about"); }
+function startJourney(){ DB.set("onboarded",true); goAuth(); }
+
+/* swipe gestures for the onboarding carousel */
+(function(){
+  let x0=null,y0=null,drag=false;
+  function start(e){ const t=e.touches?e.touches[0]:e; x0=t.clientX; y0=t.clientY; drag=true; }
+  function end(e){
+    if(!drag||x0==null) return; drag=false;
+    const t=e.changedTouches?e.changedTouches[0]:e; const dx=t.clientX-x0, dy=t.clientY-y0;
+    if(Math.abs(dx)>44 && Math.abs(dx)>Math.abs(dy)){
+      const fwd=(state.lang==="ar")? dx>0 : dx<0;   // natural direction per reading order
+      if(fwd) onbNext(); else onbGo(onbIndex-1);
+    }
+    x0=y0=null;
+  }
+  document.addEventListener("DOMContentLoaded",function(){
+    const v=$("onb-view"); if(!v) return;
+    v.addEventListener("touchstart",start,{passive:true});
+    v.addEventListener("touchend",end,{passive:true});
+    v.addEventListener("mousedown",start); v.addEventListener("mouseup",end);
+  });
+})();
+
+/* ================= STAGE 3 · INVESTMENT SIMULATION launcher ================= */
+function crisesAllDone(){ return crises.every(function(c){ return !!state.crisisChoices[c.id]; }); }
+function crisesCompletedCount(){ return crises.reduce(function(n,c){ return n + (state.crisisChoices[c.id]?1:0); },0); }
+function renderSimGate(){
+  const card=$("sim-card"); if(!card) return;
+  const unlocked = crisesAllDone(); // completed_crises === total_crises
+  card.classList.toggle("locked", !unlocked);
+  card.setAttribute("aria-disabled", unlocked?"false":"true");
+  const cta=$("sim-cta"), lock=$("sim-lock"), msg=$("sim-lockmsg");
+  if(cta) cta.style.display = unlocked ? "" : "none";
+  if(lock) lock.style.display = unlocked ? "none" : "";
+  if(msg) msg.style.display = unlocked ? "none" : "flex";
+  if(unlocked && !state.simUnlockAnnounced){
+    state.simUnlockAnnounced = true; save();
+    card.classList.remove("just-unlocked"); void card.offsetWidth; card.classList.add("just-unlocked");
+    toast(tr("Investment Simulation Unlocked!"));
+  }
+}
+function openSimulation(){
+  if(!crisesAllDone()){                 // locked until every historical crisis is completed
+    renderSimGate();
+    toast(tr("Complete all Historical Crises to unlock Investment Simulation."));
+    return;
+  }
+  go("s3-sim");
+  if(window.RRSim && typeof RRSim.mount==="function"){
+    RRSim.mount($("sim-root"), {
+      onExit:function(){ go("s3-select"); setTab("t-crises"); renderCrisisCards(); },
+      onComplete:function(res){
+        if(!state.simDone){ state.xp=(state.xp||0)+150; state.simDone=true; }
+        state.lastSim=res; save();
+        showTabbar(); if(typeof syncRewards==="function") syncRewards();
+        go("s6-home"); setTab("t-reward");
+        var pl = res && res.start ? Math.round((res.pl/res.start)*100) : 0;
+        toast("Simulation complete \u00B7 +150 XP \u00B7 "+(pl>=0?"+":"")+pl+"% return");
+      }
+    });
+  }
+}
+function unlockStage(n){
+  state.unlocked[n]=true; save();
+  if(n===3){const t=$("t-crises");t.classList.remove("locked");const l=t.querySelector(".lock");if(l)l.remove();}
+  if(n===4){const t=$("t-scen");t.classList.remove("locked");const l=t.querySelector(".lock");if(l)l.remove();}
+}
+function tabGo(tab,screen,stage){
+  if(!state.unlocked[stage]){ toast(stage===3?tr("Complete a lesson to unlock Crises"):tr("Survive a crisis to unlock AI Scenarios")); return; }
+  if(screen==="s3-select")renderCrisisCards();
+  go(screen); setTab(tab);
+}
+let tT;
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tT);tT=setTimeout(()=>t.classList.remove("on"),2200);}
+
+/* ===== lightweight confetti + celebration (pure DOM, no libraries) ===== */
+function burstConfetti(anchor, opts){
+  opts=opts||{};
+  const host = opts.host || $("app") || document.body;
+  const colors=["#6E8BFF","#9D7BFF","#2FD9E6","#2ED3A0","#F6B23C","#F04E6B"];
+  const n=opts.count||16;
+  let ox=50, oy=30;
+  try{
+    if(anchor && anchor.getBoundingClientRect && host.getBoundingClientRect){
+      const a=anchor.getBoundingClientRect(), h=host.getBoundingClientRect();
+      ox=((a.left+a.width/2)-h.left)/h.width*100;
+      oy=((a.top+a.height/2)-h.top)/h.height*100;
+    }
+  }catch(e){}
+  for(let i=0;i<n;i++){
+    const p=document.createElement("div");
+    p.className="confetti";
+    const ang=(Math.PI* (0.2+Math.random()*0.6))* (Math.random()<.5?-1:1);
+    const dist=60+Math.random()*90;
+    p.style.left=ox+"%"; p.style.top=oy+"%";
+    p.style.background=colors[i%colors.length];
+    p.style.setProperty("--dx",(Math.cos(ang)*dist)+"px");
+    p.style.setProperty("--dy",(Math.sin(ang)*dist - 40)+"px");
+    p.style.setProperty("--rot",(Math.random()*540-270)+"deg");
+    p.style.animationDelay=(Math.random()*0.08)+"s";
+    if(Math.random()<.5) p.style.borderRadius="50%";
+    host.appendChild(p);
+    setTimeout(()=>p.remove(),1200);
+  }
+}
+function playLessonCelebration(){
+  // trophy pop + XP count-up + confetti, all lightweight CSS/JS
+  const stage=$("lc-anim");
+  if(stage){ stage.classList.remove("play"); void stage.offsetWidth; stage.classList.add("play"); }
+  const xpEl=$("lc-xp"); if(xpEl){ countUp(xpEl,0,40,700,"+"); }
+  const coinEl=$("lc-coins-n"); if(coinEl){ countUp(coinEl,0,120,700,"+"); }
+  setTimeout(()=>burstConfetti($("lc-trophy"),{count:22}),120);
+}
+function countUp(el,from,to,dur,prefix){
+  prefix=prefix||""; const t0=performance.now();
+  function step(t){ const k=Math.min(1,(t-t0)/dur); const e=1-Math.pow(1-k,3);
+    el.textContent=prefix+Math.round(from+(to-from)*e); if(k<1) requestAnimationFrame(step); }
+  requestAnimationFrame(step);
+}
+
+/* ================= STAGE 1 · MULTI-QUESTION ASSESSMENT ================= */
+// Each question maps to ONE competency area. Options carry a weight 0..1 (top answer = 1).
+/* Each option carries:
+   [ text, correctness 0..1, signals ]
+   Signals feed SIX profile dimensions (-1..+1 each), so no single answer decides the path:
+     kn = investment knowledge   rt = risk tolerance      dc = decision-making style (rational vs reactive)
+     cf = confidence             vr = reaction to volatility   dv = diversification grasp   lt = long-term orientation
+   Correct answers are deliberately spread across positions C, A, D, B, D, C — no pattern. */
+const quizQ=[
+ {comp:"fundamentals",domain:"Fundamentals",q:"Investing is best understood as…",visual:"",
+  opts:[
+   ["A way to get rich this week",0,{kn:-1,cf:.6,dc:-.6,lt:-1}],
+   ["Guaranteed profit with no risk",0,{kn:-1,rt:-.3,cf:.3,lt:0}],
+   ["Owning assets that grow over time",1,{kn:1,dc:.8,lt:1,cf:.3}],          /* C */
+   ["Avoiding markets entirely",0.3,{kn:-.4,rt:-1,cf:-.8,lt:-.2}]],
+  right:"Correct — investing is long-term ownership of growth, not a quick win.",
+  wrong:"Investing is long-term ownership of growing assets — not a guaranteed or quick win."},
+
+ {comp:"risk",domain:"Risk Management",q:"One stock has grown to 70% of your portfolio. The healthiest next move is usually to…",visual:"",
+  opts:[
+   ["Trim it back toward a smaller weight",1,{kn:.8,dv:1,dc:.9,rt:.2,vr:.5}], /* A */
+   ["Add even more to the winner",0,{kn:-.8,dv:-1,rt:1,cf:.9,dc:-.8}],
+   ["Sell your whole portfolio",0.3,{rt:-1,dc:-.5,vr:-.6,cf:-.5}],
+   ["Ignore it entirely",0.3,{kn:-.5,dv:-.6,dc:-.3,cf:.2}]],
+  right:"Right — trimming an oversized position controls concentration risk.",
+  wrong:"Letting one position dominate is concentration risk — trimming it back is the disciplined move."},
+
+ {comp:"diversification",domain:"Diversification",q:"A portfolio with 80% in one sector has high…",visual:"",
+  opts:[
+   ["Diversification",0,{kn:-.8,dv:-1}],
+   ["Liquidity",0.3,{kn:-.3,dv:-.4}],
+   ["Guaranteed growth",0,{kn:-1,dv:-.9,cf:.5}],
+   ["Concentration risk",1,{kn:.9,dv:1,cf:.3}]],                              /* D */
+  right:"Exactly — heavy weighting in one sector is concentration risk.",
+  wrong:"That's concentration risk — if the sector falls, most of the portfolio falls with it."},
+
+ {comp:"market",domain:"Market Behavior",q:"When markets are euphoric and everyone is buying, a disciplined investor…",visual:"",
+  opts:[
+   ["Panic-sells in fear",0.3,{vr:-1,dc:-.9,cf:-.8}],
+   ["Stays measured and manages risk",1,{dc:1,vr:.9,kn:.6,cf:.4}],            /* B */
+   ["Chases the rally with everything",0,{dc:-1,rt:1,cf:.9,vr:-.6}],
+   ["Stops investing forever",0,{rt:-1,cf:-1,lt:-1,dc:-.5}]],
+  right:"Correct — discipline means not getting swept up in euphoria.",
+  wrong:"Discipline means staying measured — not chasing euphoria or panicking."},
+
+ {comp:"longterm",domain:"Long-Term Investing",q:"'Time in the market beats timing the market' means…",visual:"",
+  opts:[
+   ["Only invest at the perfect moment",0.3,{lt:-.7,dc:-.4,cf:.3,kn:-.3}],
+   ["Trade as often as possible",0,{lt:-1,dc:-.8,rt:.8,cf:.6,kn:-.7}],
+   ["Never sell anything, ever",0.3,{lt:.3,kn:-.4,dc:-.3}],
+   ["Staying invested steadily tends to win",1,{lt:1,dc:.9,kn:.8,vr:.5}]],    /* D */
+  right:"Correct — steady, long-term investing usually beats trying to time entries.",
+  wrong:"It means staying invested steadily tends to beat trying to time the market."},
+
+ {comp:"emotional",domain:"Emotional Discipline / Risk Awareness",q:"If your portfolio drops 20% in a crash, the best-tested response is usually to…",visual:"chart",
+  opts:[
+   ["Move fully to cash and wait",0.3,{vr:-.7,rt:-.9,dc:-.3,cf:-.6}],
+   ["Sell everything immediately",0,{vr:-1,rt:-1,dc:-1,cf:-.9}],
+   ["Hold and stay invested for the recovery",1,{vr:1,dc:.9,lt:.8,cf:.6,rt:.3}], /* C */
+   ["Buy more only if it's a good company",0.6,{vr:.7,dc:.6,kn:.6,rt:.7,cf:.7}]],
+  right:"Holding through volatility beats panic-selling — a sign of strong emotional discipline.",
+  wrong:"Panic-selling often locks in losses. Staying invested through volatility usually recovers better."}
+];
+const DIM_KEYS=["kn","rt","dc","cf","vr","dv","lt"];
+const COMP_KEYS=["fundamentals","risk","diversification","market","longterm","emotional"];
+const COMP_LABEL={fundamentals:"Fundamentals",risk:"Risk Management",diversification:"Diversification",market:"Market Behavior",longterm:"Long-Term Investing",emotional:"Emotional Discipline"};
+// lessons[] index i corresponds to this competency key:
+const LESSON_KEY=["fundamentals","risk","diversification","market","longterm"];
+let qi=0, qAnswers=[];
+function startQuiz(){
+  if(!state.langChosen){ toast(tr("Select a language to continue")); return; }   // language is a required step
+  qi=0; qAnswers=[]; go("s1-quiz"); renderQ();
+}
+function renderQ(){
+  const q=quizQ[qi];
+  const qLbl=(state.lang==="ar"?("سؤال "+(qi+1)+" من "+quizQ.length):("Question "+(qi+1)+" of "+quizQ.length));
+  $("q-domain").textContent=qLbl+" · "+tr(q.domain);
+  $("q-title").textContent=tr(q.q);
+  $("q-visual").innerHTML = q.visual==="chart"
+    ? '<div class="card" style="margin-top:14px;padding:14px 16px;background:linear-gradient(180deg,#16283c,#101e2e)"><div class="row"><span class="negc" style="font-family:var(--disp);font-weight:700;font-size:22px">-20%</span><span style="color:var(--tx2);font-size:11px">'+tr("portfolio drawdown")+'</span></div><svg viewBox="0 0 240 46" style="width:100%;height:44px;margin-top:6px"><polyline points="0,8 30,12 55,10 85,20 110,16 140,30 170,26 200,40 240,44" fill="none" stroke="#f04e6b" stroke-width="2"/></svg></div>'
+    : "";
+  $("q-dots").innerHTML=quizQ.map((_,k)=>'<i class="'+(k<qi?"done":"")+'"></i>').join("");
+  $("q-opts").innerHTML=q.opts.map((o,k)=>'<div class="opt" onclick="quizAnswer('+k+',this)"><div class="k">'+String.fromCharCode(65+k)+'</div><div>'+tr(o[0])+'</div></div>').join("");
+  $("q-ai").style.display="none"; $("q-next").style.display="none";
+  $("q-next").textContent = qi===quizQ.length-1 ? (state.lang==="ar"?"عرض نتيجتي ›":"See my result ›") : (state.lang==="ar"?"التالي ›":"Next ›");
+}
+function quizAnswer(k,el){
+  if($("q-next").style.display==="flex")return;
+  const q=quizQ[qi], o=q.opts[k], w=o[1], good=w>=0.6;
+  document.querySelectorAll("#q-opts .opt").forEach(op=>op.style.pointerEvents="none");
+  el.classList.add(good?"right":"wrong");
+  qAnswers[qi]={w:w, sig:o[2]||{}};       // store correctness AND the profile signals of the chosen option
+  $("q-aitxt").textContent = good?tr(q.right):tr(q.wrong);
+  $("q-ai").style.display="flex"; $("q-next").style.display="flex";
+}
+function quizNext(){ if(qi<quizQ.length-1){ qi++; renderQ(); } else { finishQuiz(); } }
+/* ---------- PROFILE ENGINE: six dimensions, combined across ALL six answers ---------- */
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function buildProfile(){
+  // 1) accumulate every signal the user emitted across all 6 answers
+  const sum={}, cnt={};
+  qAnswers.forEach(a=>{
+    if(!a||!a.sig) return;
+    Object.keys(a.sig).forEach(k=>{ sum[k]=(sum[k]||0)+a.sig[k]; cnt[k]=(cnt[k]||0)+1; });
+  });
+  const dim={};
+  DIM_KEYS.forEach(k=>{ dim[k] = cnt[k] ? Math.round(clamp(50+50*(sum[k]/cnt[k]),0,100)) : 50; });
+  // 2) named profile (what the user asked us to measure)
+  const profile={
+    knowledge:   dim.kn,                                    // investment knowledge
+    riskTol:     dim.rt,                                    // risk tolerance
+    decision:    dim.dc,                                    // decision-making style (rational ↔ reactive)
+    confidence:  dim.cf,                                    // confidence level
+    volatility:  dim.vr,                                    // reaction to market volatility
+    divers:      dim.dv,                                    // grasp of diversification
+    longterm:    dim.lt                                     // long-term orientation
+  };
+  // "risk fit": both extremes are unhealthy — reckless (high) and paralysed (low) both need risk work
+  profile.riskFit = Math.round(clamp(100 - Math.abs(profile.riskTol-55)*1.7, 0, 100));
+  // overconfidence = confident but not knowledgeable (a real, well-documented learning need)
+  profile.overconf = Math.round(clamp(profile.confidence - profile.knowledge, 0, 100));
+  return profile;
+}
+/* Each lesson's NEED blends at least two dimensions — no lesson is decided by one answer. */
+function lessonNeeds(p){
+  return [
+    /*0 Fundamentals   */ Math.round(0.70*(100-p.knowledge) + 0.30*p.overconf),
+    /*1 Risk Management*/ Math.round(0.50*(100-p.riskFit)   + 0.35*(100-p.volatility) + 0.15*(100-p.knowledge)),
+    /*2 Diversification*/ Math.round(0.60*(100-p.divers)    + 0.25*(100-p.knowledge)  + 0.15*(100-p.riskFit)),
+    /*3 Market Behavior*/ Math.round(0.55*(100-p.decision)  + 0.45*(100-p.volatility)),
+    /*4 Long-Term      */ Math.round(0.60*(100-p.longterm)  + 0.25*(100-p.decision)   + 0.15*(100-p.confidence))
+  ];
+}
+function buildJourney(p){
+  const need=lessonNeeds(p);
+  const order=[0,1,2,3,4].map(i=>({i,need:need[i]}));
+  order.sort((a,b)=> b.need-a.need || a.i-b.i);          // highest need first
+  let seq=order.map(o=>o.i);
+  // Logical progression guard: basics must precede advanced material for weaker profiles,
+  // and a strong profile shouldn't be forced to re-do the basics first.
+  const move=(arr,val,to)=>{const a=arr.filter(x=>x!==val); a.splice(to,0,val); return a;};
+  if(p.knowledge<50)              seq=move(seq,0,0);                 // low knowledge → Fundamentals first
+  else if(p.knowledge>=80)        seq=move(seq,0,seq.length-1);      // strong knowledge → Fundamentals last
+  if(p.knowledge<50 && seq.indexOf(2)<seq.indexOf(1)) seq=move(seq,1,seq.indexOf(2)); // Risk before Diversification for beginners
+  return {seq,need};
+}
+function finishQuiz(){
+  // per-competency correctness (kept for Coach Insights)
+  const comp={};
+  quizQ.forEach((q,idx)=>{ const a=qAnswers[idx]; comp[q.comp]=Math.round(((a&&a.w!=null)?a.w:0)*100); });
+  COMP_KEYS.forEach(c=>{ if(comp[c]==null)comp[c]=0; });
+
+  const p=buildProfile();
+  const {seq,need}=buildJourney(p);
+  journey=seq;
+
+  const skill=Math.round(0.55*p.knowledge + 0.20*p.decision + 0.15*p.divers + 0.10*p.longterm);
+  const riskAware=Math.round(0.55*p.volatility + 0.45*p.riskFit);
+  let tier="Beginner", note="Focus on fundamentals first — we'll build up gradually.";
+  if(skill>=78 && p.decision>=60){tier="Advanced";note="Strong grasp across areas — we'll push into nuanced strategy.";}
+  else if(skill>=50){tier="Intermediate";note="Solid basics with clear areas to sharpen — see your path below.";}
+
+  state.assessment={skill,riskAware,tier,comp,profile:p,needs:need};
+  state.journey=journey; state.lessonProgress=0; save();
+
+  $("res-skill").innerHTML=skill+'<span style="font-size:11px;color:var(--tx2)">/100</span>';
+  $("res-arc").setAttribute("stroke-dashoffset", 264-(264*skill/100));
+  $("res-tier").textContent=tr(tier);
+  $("res-note").textContent=tr(note);
+  $("res-risk").textContent=riskAware;
+  $("res-riskbar").style.width=riskAware+"%";
+  $("res-path").textContent=pathSummary();
+  go("s1-result");
+}
+/* the single roadmap: personalized lessons, then the fixed beginner→advanced stage progression */
+function pathSummary(){
+  const names=journey.map(i=>tr(lessons[i].topic));
+  const tail = state.lang==="ar"
+    ? ["الأزمات التاريخية","الاستثمار المُحاكى","تدريب الذكاء الاصطناعي"]
+    : ["Historical Crises","Simulated Investing","AI Coaching"];
+  const all=names.concat(tail);
+  return state.lang==="ar"
+    ? ("خارطة طريقك: " + all.join(" ← ") + ".")
+    : ("Your roadmap: " + all.join(" → ") + ".");
+}
+
+/* ================= STAGE 2 · DATA-DRIVEN LEARNING ================= */
+const lessons=[
+ {topic:"Fundamentals",icon:"📘",title:"What is investing?",hero:"📘",head:"Owning a slice of growth",
+  body:"Investing means putting money into assets (stocks, bonds, funds) that can grow over time — trading short-term certainty for long-term potential.",
+  personal:"At your level, the key mindset shift is thinking in years, not days. Time is the investor's biggest advantage.",
+  mqPool:[
+   {q:"Investing is best thought of as…",opts:[["A way to get rich this week",false],["Owning assets that grow over time",true],["Guaranteed profit",false]],
+    right:"Correct — investing is long-term ownership of growth, not a quick win.",wrong:"Investing is long-term ownership of growing assets — not a guaranteed or quick win."},
+   {q:"You have SAR 5,000 you won't need for 10 years. The smartest first move is to…",opts:[["Put it all in one stock a friend hyped",false],["Invest in a diversified fund and let it compound",true],["Keep it in cash so it never drops",false]],
+    right:"Right — a long horizon plus diversified, compounding growth is the core of investing.",wrong:"With a 10-year horizon, diversified compounding growth beats a single hot tip or idle cash."},
+   {q:"A colleague doubled their money in a month on a meme stock. The wise takeaway is…",opts:[["Copy them with your savings immediately",false],["That's speculation and luck — not a repeatable strategy",true],["Borrow money to catch up",false]],
+    right:"Exactly — one lucky run isn't a strategy you can rely on.",wrong:"A single lucky, speculative win isn't a repeatable strategy — don't chase it with your savings."}
+  ],
+  exPrompt:"Split SAR 10,000 across three assets to build your first balanced starter mix."},
+ {topic:"Risk Management",icon:"⚖️",title:"Don't bet the farm",hero:"⚖️",head:"Don't put all eggs in one basket",
+  body:"Concentration risk is when too much money sits in one stock or sector. If it falls, your whole portfolio falls with it.",
+  personal:"A single asset crashing 60% barely stings if it's only 8% of your portfolio. That's risk sizing.",
+  mqPool:[
+   {q:"You're about to put 90% of your savings into one stock you love. A risk-managed move is to…",opts:[["Go all-in — conviction is everything",false],["Cap it at a smaller share so one loss can't sink you",true],["Wait for it to fall 50%, then go all-in",false]],
+    right:"Right — sizing the position so no single loss is fatal is the heart of risk management.",wrong:"Risk management means sizing positions so one bad outcome can't wipe you out — cap the bet."},
+   {q:"Your portfolio is down 15% and you feel anxious every day. The healthiest response is to…",opts:[["Sell everything to stop the stress",false],["Check your position sizes fit your risk tolerance, then hold",true],["Double down to win it back faster",false]],
+    right:"Correct — daily anxiety is a sign your risk is too high; adjust sizing, don't panic-sell.",wrong:"Constant anxiety signals oversized risk. Right-size to your tolerance rather than panic-selling or doubling down."},
+   {q:"Which choice takes the LEAST risk of a catastrophic, unrecoverable loss?",opts:[["100% in one high-growth stock",false],["A mix sized so no single loss is fatal",true],["All savings into one crypto coin",false]],
+    right:"Exactly — spreading and sizing risk is what prevents a knockout blow.",wrong:"Concentrating everything in one bet risks a fatal loss; a sized, spread mix protects you."}
+  ],
+  exPrompt:"Re-balance SAR 10,000 so no single asset dominates — aim for a lower-risk spread."},
+ {topic:"Diversification",icon:"🧩",title:"Spreading smartly",hero:"🧩",head:"Diversification, done right",
+  body:"Good diversification spreads across assets that don't all move together — so a fall in one is cushioned by others.",
+  personal:"Owning 10 tech stocks isn't diversified — they move together. Mixing sectors and asset types is what counts.",
+  mqPool:[
+   {q:"Which portfolio is genuinely diversified?",opts:[["10 different tech stocks",false],["Stocks + bonds + gold across sectors",true],["One big index bought twice",false]],
+    right:"Right — mixing asset types and sectors that don't move together is real diversification.",wrong:"Real diversification mixes asset types and sectors that don't all rise and fall together."},
+   {q:"You own 10 tech stocks. Why isn't that well diversified?",opts:[["It is — 10 stocks is plenty",false],["They tend to move together, so they don't offset each other",true],["Because tech is always risky",false]],
+    right:"Correct — assets that move together don't cushion each other; that's not diversification.",wrong:"Ten tech names tend to rise and fall together, so they don't offset one another — that's still concentrated."},
+   {q:"A sector in your mix crashes 40%, but your whole portfolio only dips 8%. Why?",opts:[["Pure luck",false],["Diversification spread risk across assets that didn't all fall together",true],["The crash wasn't real",false]],
+    right:"Exactly — that cushioning effect is diversification doing its job.",wrong:"The small dip is diversification at work: uncorrelated assets absorbed the sector's crash."}
+  ],
+  exPrompt:"Allocate SAR 10,000 across assets that won't all crash at the same time."},
+ {topic:"Market Behavior",icon:"📊",title:"Fear & greed",hero:"📊",head:"Markets are driven by emotion",
+  body:"Prices swing on sentiment as much as fundamentals. Understanding fear and greed helps you avoid buying high and selling low.",
+  personal:"The hardest trades feel wrong: buying when others panic, trimming when others celebrate. Discipline beats instinct.",
+  mqPool:[
+   {q:"The market is euphoric and everyone is buying. A disciplined investor…",opts:[["Chases the rally with everything",false],["Stays measured and manages risk",true],["Sells all their assets in fear",false]],
+    right:"Correct — discipline means not getting swept up in euphoria.",wrong:"Discipline means staying measured — not chasing euphoria or panicking."},
+   {q:"Headlines scream 'MARKET CRASH — SELL NOW!'. Your first move is to…",opts:[["Sell immediately to feel safe",false],["Pause, revisit your plan, and avoid reacting to fear",true],["Buy the most-hyped 'safe' stock",false]],
+    right:"Right — reacting to headlines is how investors buy high and sell low; stick to the plan.",wrong:"Fear-driven selling on headlines usually locks in losses. Pause and follow your plan instead."},
+   {q:"Everyone is buying a soaring stock 'before it's too late.' That urge is…",opts:[["A reliable buy signal",false],["FOMO — an emotional driver, not analysis",true],["Proof the stock is safe",false]],
+    right:"Exactly — FOMO is emotion, not evidence; it often marks the top.",wrong:"That's FOMO — an emotional pull, not analysis. Crowd excitement isn't a reason to buy."}
+  ],
+  exPrompt:"Set an allocation you'd be comfortable holding through both a boom and a crash."},
+ {topic:"Long-Term Investing",icon:"⏳",title:"Time in the market",hero:"⏳",head:"Compounding rewards patience",
+  body:"Small, steady gains compound powerfully over years. Time in the market usually beats trying to time the market.",
+  personal:"Missing just the market's best few days can halve long-run returns — which is why staying invested matters.",
+  mqPool:[
+   {q:"'Time in the market beats timing the market' means…",opts:[["Trade as often as possible",false],["Staying invested steadily tends to win",true],["Only invest at the perfect moment",false]],
+    right:"Correct — steady, long-term investing usually beats trying to time entries.",wrong:"It means staying invested steadily tends to beat trying to time the market."},
+   {q:"Over 10 years, missing just the market's 10 best days would most likely…",opts:[["Barely change your returns",false],["Roughly halve your long-run returns",true],["Double your returns",false]],
+    right:"Right — the best days cluster near the worst; leaving means missing the rebound.",wrong:"The strongest days often follow the worst — miss them and long-run returns can roughly halve."},
+   {q:"Markets fall 20% and you have a 15-year horizon. The long-term move is to…",opts:[["Sell and wait for 'certainty'",false],["Keep investing on your plan — downturns are part of the journey",true],["Stop investing for good",false]],
+    right:"Exactly — with a long horizon, downturns are buying opportunities, not exits.",wrong:"With 15 years ahead, staying invested through the dip beats selling for a 'certainty' that never comes."}
+  ],
+  exPrompt:"Build a mix you could hold for 10 years without losing sleep."}
+];
+let activeLesson=0, activePos=0, journey=[0,1,2,3,4];
+let curMq=null, mqLast={};
+function journeyWhy(){
+  const a=state&&state.assessment;
+  if(!a||!a.profile) return tr("Complete the assessment and I'll build a path around your weakest areas first.");
+  const p=a.profile, names=journey.map(i=>tr(lessons[i].topic));
+  const lo=v=>v<45, hi=v=>v>=70;
+  const drivers=[];   // the reasons that actually shaped the ordering
+  if(state.lang==="ar"){
+    if(lo(p.knowledge))   drivers.push("معرفتك الاستثمارية ما زالت في البداية");
+    else if(hi(p.knowledge)) drivers.push("معرفتك الاستثمارية قوية");
+    if(lo(p.riskFit))     drivers.push(p.riskTol<50?"ميلك إلى تجنّب المخاطرة بشدة":"ميلك إلى تحمّل مخاطرة مرتفعة");
+    if(lo(p.decision))    drivers.push("قراراتك تميل إلى الانفعال أكثر من التحليل");
+    else if(hi(p.decision)) drivers.push("قراراتك منهجية ومتّزنة");
+    if(lo(p.volatility))  drivers.push("تفاعلك مع تقلّبات السوق يحتاج إلى ضبط");
+    if(p.overconf>=25)    drivers.push("ثقتك تسبق معرفتك قليلاً");
+    if(lo(p.divers))      drivers.push("فهمك للتنويع يحتاج إلى تعزيز");
+    const why=drivers.length?drivers.slice(0,3).join("، "):"نتائجك متوازنة عبر المحاور الستة";
+    return "حلّلتُ إجاباتك الست معاً — المعرفة، وتحمّل المخاطر، وأسلوب القرار، والثقة، والتفاعل مع التقلّب، واحتياجات التعلّم. لأن "+why+"، بدأتُ مسارك بـ"+names[0]+" ثم "+names[1]+"، وتركتُ "+names[names.length-1]+" لاحقاً لتبني عليه. بعد الدروس تأتي الأزمات التاريخية ثم الاستثمار المُحاكى ثم تدريب الذكاء الاصطناعي.";
+  }
+  if(lo(p.knowledge))     drivers.push("your investment knowledge is still early-stage");
+  else if(hi(p.knowledge))drivers.push("your investment knowledge is strong");
+  if(lo(p.riskFit))       drivers.push(p.riskTol<50?"you lean strongly risk-averse":"you lean toward high risk-taking");
+  if(lo(p.decision))      drivers.push("your decisions lean emotional rather than analytical");
+  else if(hi(p.decision)) drivers.push("your decision-making is methodical");
+  if(lo(p.volatility))    drivers.push("your reaction to volatility needs work");
+  if(p.overconf>=25)      drivers.push("your confidence runs ahead of your knowledge");
+  if(lo(p.divers))        drivers.push("your grasp of diversification is thin");
+  const why=drivers.length?drivers.slice(0,3).join(", "):"your results are balanced across all six dimensions";
+  return "I analysed all six answers together — knowledge, risk tolerance, decision style, confidence, volatility reaction and learning needs. Because "+why+", I start you on "+names[0]+", then "+names[1]+", and hold "+names[names.length-1]+" until later so you build up to it. After the lessons come Historical Crises, Simulated Investing, then AI Coaching.";
+}
+function syncHub(){
+  const a=state.assessment;
+  if(a){ $("hub-level").textContent=(state.lang==="ar"?"المستوى ":"Level ")+(1+state.lessonProgress)+" · "+tr(a.tier); }
+  const sEl=$("hub-streak"); if(sEl) sEl.textContent=streakLabel();
+  $("coins").textContent=state.coins.toLocaleString();
+  const p=state.lessonProgress, total=journey.length;
+  $("lesson-nodes").innerHTML=journey.map((li,pos)=>{
+    const l=lessons[li];
+    const done=pos<p, open=pos===p, locked=pos>p;
+    const cls="node"+(open?" rec":"")+(locked?" lock":"");
+    const flag=open?'<span class="pill gold recflag">★ '+tr("Next")+'</span>':'';
+    const sub=done?'<small class="pos">'+tr("Completed")+' ✓</small>':(locked?'<small>'+tr("Locked")+' 🔒</small>':'<small>'+tr(l.title)+'</small>');
+    const click=locked?'toast(\"'+tr("Complete earlier lessons first")+'\")':'openLessonAt('+pos+')';
+    const bar=done?100:0;
+    return '<div class="'+cls+'" onclick="'+click+'">'+flag+'<div class="ic" style="background:rgba(63,193,214,.15)">'+l.icon+'</div><h4>'+tr(l.topic)+'</h4>'+sub+'<div class="bar" style="margin-top:8px;height:5px"><i style="width:'+bar+'%"></i></div></div>';
+  }).join("");
+  $("hub-next").textContent = p>=total ? tr("All lessons complete 🎉") : tr(lessons[journey[p]].title);
+  $("hub-progress").textContent=p+"/"+total;
+  $("hub-progbar").style.width=Math.round(p/total*100)+"%";
+  $("hub-why").textContent=journeyWhy();
+}
+function openNextLesson(){ if(state.lessonProgress>=journey.length){toast("You've completed every lesson!");return;} openLessonAt(state.lessonProgress); }
+function openLessonAt(pos){ activePos=pos; openLesson(journey[pos]); }
+function openLesson(i){
+  activeLesson=i; const l=lessons[i];
+  $("les-topic").textContent=(state.lang==="ar"?"المرحلة 2 · ":"Stage 2 · ")+tr(l.topic);
+  $("les-title").textContent=tr(l.title);
+  $("les-hero").textContent=l.hero;
+  $("les-head").textContent=tr(l.head);
+  $("les-body").textContent=tr(l.body);
+  $("les-personal").textContent=tr(l.personal);
+  // mini quiz
+  // mini quiz — draw a fresh scenario question from the lesson's pool (replay value)
+  const pool=l.mqPool||[l.mq];
+  let idx=Math.floor(Math.random()*pool.length);
+  if(pool.length>1 && idx===(mqLast[i]??-1)) idx=(idx+1)%pool.length;   // avoid immediate repeat
+  mqLast[i]=idx; curMq=pool[idx];
+  $("mq-q").textContent=tr(curMq.q);
+  $("mq-opts").innerHTML=curMq.opts.map((o,k)=>'<div class="opt" onclick="mqAnswer('+k+',this)"><div class="k">'+String.fromCharCode(65+k)+'</div><div>'+tr(o[0])+'</div></div>').join("");
+  $("mq-ai").style.display="none"; $("mq-next").style.display="none";
+  // exercise (defaults sum to exactly 100%)
+  $("ex-prompt").textContent=tr(l.exPrompt);
+  [["sl1",60],["sl2",25],["sl3",15]].forEach(([id,def])=>{$(id).value=def;});
+  refreshAlloc();
+  go("s2-lesson");
+}
+function mqAnswer(k,el){
+  if($("mq-next").style.display==="flex")return;
+  const q=curMq||lessons[activeLesson].mq, correct=q.opts[k][1];
+  document.querySelectorAll("#mq-opts .opt").forEach(o=>o.style.pointerEvents="none");
+  el.classList.add(correct?"right":"wrong");
+  $("mq-txt").textContent=correct?tr(q.right):tr(q.wrong);
+  $("mq-ai").style.display="flex"; $("mq-next").style.display="flex";
+}
+const ALLOC_SL=["sl1","sl2","sl3"], ALLOC_DISP=["v1","v2","v3"], ALLOC_NAME=["Tech Stocks","Bonds","Gold"];
+function alloc(i){
+  let vals=ALLOC_SL.map(id=>+$(id).value);
+  const nv=vals[i];
+  const others=[0,1,2].filter(x=>x!==i);
+  const rem=100-nv;                         // budget left for the other two
+  const so=vals[others[0]]+vals[others[1]];
+  let a,b;
+  if(so<=0){ a=Math.round(rem/2); b=rem-a; } // split evenly if both others are 0
+  else { a=Math.round(rem*(vals[others[0]]/so)); b=rem-a; } // proportional; b absorbs rounding
+  vals[others[0]]=a; vals[others[1]]=b;
+  ALLOC_SL.forEach((id,k)=>{ $(id).value=vals[k]; });
+  refreshAlloc();
+}
+function refreshAlloc(){
+  const vals=ALLOC_SL.map(id=>+$(id).value);
+  ALLOC_DISP.forEach((id,k)=>$(id).textContent=vals[k]+"%");
+  const total=vals[0]+vals[1]+vals[2];
+  const tEl=$("alloc-total");
+  tEl.textContent=(state.lang==="ar"?"إجمالي التوزيع: ":"Total Allocation: ")+total+"%";
+  tEl.style.color = total===100 ? "#2ed3a0" : "#f04e6b";   // green at 100, red otherwise
+  const sub=$("ex-submit");
+  const ok = total===100;
+  sub.disabled=!ok; sub.style.opacity=ok?"1":".5"; sub.style.pointerEvents=ok?"auto":"none";
+  // portfolio-level AI feedback (evaluates the whole mix, not each slider alone)
+  const maxW=Math.max(...vals), maxI=vals.indexOf(maxW), zeros=vals.filter(v=>v===0).length;
+  let msg;
+  const ar=state.lang==="ar";
+  if(!ok){ msg=ar?("توزيعك يساوي "+total+"%. عدّل المؤشرات ليصبح إجمالي المحفظة 100% بالضبط."):("Your allocations add up to "+total+"%. Adjust the sliders so the portfolio totals exactly 100%."); }
+  else if(maxW>=60){ msg=ar?(maxW+"% في "+tr(ALLOC_NAME[maxI])+" تركّز مرتفع — هبوطه سيضرب معظم محفظتك. قلّصه نحو 40% لمزيج أكثر توازناً وأقل مخاطرة."):(maxW+"% in "+ALLOC_NAME[maxI]+" is concentrated — a fall there would hit most of your portfolio. Trim toward ~40% for a more balanced, lower-risk mix."); }
+  else if(zeros>0){ msg=tr("One asset is at 0%. Holding all three cushions you better — when one falls, the others soften the blow."); }
+  else if(maxW<=45){ msg=tr("Nicely balanced — no single asset dominates, which is exactly what limits the damage from any one falling."); }
+  else { msg=tr("Reasonable spread. No asset is dangerously concentrated; you could balance a little further if you want."); }
+  $("ex-txt").textContent=msg;
+}
+function completeLesson(){
+  const total=["sl1","sl2","sl3"].reduce((s,id)=>s+(+$(id).value),0);
+  if(total!==100){ toast(tr("Total allocation must equal 100%")); return; }
+  const l=lessons[activeLesson];
+  $("lc-topic").textContent=tr(l.topic);
+  if(activePos===state.lessonProgress){ state.lessonProgress++; state.xp+=40; state.coins+=120; state.decisions++; }
+  const firstDone = state.lessonProgress>=1 && !state.unlocked[3];
+  if(firstDone){ unlockStage(3); $("lc-unlock").style.display="block"; $("lc-cta").setAttribute("onclick","renderCrisisCards();go('s3-select');setTab('t-crises')"); $("lc-cta").textContent=tr("Try a crisis simulation")+" ›"; }
+  else { $("lc-unlock").style.display="none"; $("lc-cta").setAttribute("onclick","go('s2-hub')"); $("lc-cta").textContent=tr("Continue journey")+" ›"; }
+  const nextL = state.lessonProgress<journey.length ? tr(lessons[journey[state.lessonProgress]].topic) : null;
+  $("lc-next").textContent = state.lang==="ar"
+    ? (nextL ? ("عمل رائع في "+tr(l.topic)+". التالي: "+nextL+" — وهو التالي في مسارك المخصّص.") : "أكملت مسارك المخصّص بالكامل. حان وقت تطبيقه في الأزمات والسيناريوهات!")
+    : (nextL ? ("Nice work on "+l.topic+". Next up: "+nextL+" — next in your personalized path.") : "You've completed your full personalized path. Time to apply it in the crises and scenarios!");
+  save(); syncHub();
+  challengeProgress("lesson");
+  go("s2-complete");
+  setTimeout(playLessonCelebration,60);
+}
+
+/* ================= STAGE 3 · DATA-DRIVEN HISTORICAL CRISES (3, bug fixed) ================= */
+const crises=[
+ {id:"covid",title:"COVID-19 · Q1 2020",warn:"⚠️ Markets crashing — global lockdowns",sub:"Your decision matters.",
+  verified:true,impactHd:"Market impact — Feb–Apr 2020 (verified)",
+  impacts:[["S&P 500 (peak→trough)","−34% ↓","negc","fred.stlouisfed.org/series/SP500"],
+           ["WTI crude oil · Apr 20, 2020","−$37.63/bbl","negc","eia.gov/todayinenergy/detail.php?id=46336"],
+           ["Investor sentiment","Fear · illustrative","mono2"]],
+  source:"Sources: Federal Reserve (FRED) — fred.stlouisfed.org/series/SP500 · U.S. EIA — eia.gov/todayinenergy/detail.php?id=46336",
+  news:"Global markets plunge as lockdowns spread worldwide",
+  choices:[["sell","Sell everything"],["hold","Hold and wait"],["div","Diversify to safer sectors"],["buy","Buy the dip"]],
+  fb:{
+   sell:["You sold in the panic","You sold near the March 23, 2020 low. The S&P 500 fell 34% peak-to-trough (Feb 19–Mar 23, 2020) and returned to its pre-pandemic peak by August 2020 — selling locked in losses just before the rebound. [Source: FRED S&P 500]"],
+   hold:["Strong, patient call","Holding through the COVID crash was the winning move — the S&P 500 returned to its pre-pandemic peak by August 2020. Patience beat panic. [Source: FRED S&P 500]"],
+   div:["Smart defensive move","Shifting toward safer sectors cushioned the fall while keeping you invested for the rebound. A balanced, sensible response."],
+   buy:["Bold — high risk, high reward","Buying near the March 23, 2020 low captured the strong rebound to new highs by August 2020, but that only works with cash reserves and steady nerves. [Source: FRED S&P 500]"]},
+  timeline:[["done","Feb 19 → Mar 23, 2020 — S&P 500 fell 34% peak-to-trough"],["done","Aug 2020 — S&P 500 returned to its pre-pandemic peak"],["cur","Held positions recovered in ~5 months (Mar→Aug 2020)"]],
+  timelineSrc:"Source: Federal Reserve (FRED S&P 500) — fred.stlouisfed.org/series/SP500"},
+ {id:"gfc",title:"2008 Financial Crisis",warn:"⚠️ Housing collapse — banks failing",sub:"Credit is freezing up.",
+  verified:false,impactHd:"Market impact — 2008–09 (illustrative)",
+  impacts:[["Bank stocks","Sharp decline ↓","negc"],["Housing","Collapsing ↓","negc"],["Investor sentiment","Fear · illustrative","mono2"]],
+  source:"⚠︎ Illustrative — figures not yet verified against an official source.",
+  news:"Major investment bank collapses; credit markets seize up",
+  choices:[["sell","Sell everything"],["hold","Hold and wait"],["div","Rotate to defensives"],["buy","Buy quality on the dip"]],
+  fb:{
+   sell:["You sold into the crash","Selling during the 2008 crash avoided further short-term pain but risked missing the multi-year recovery that followed. Locking in losses at the bottom is the classic panic mistake."],
+   hold:["Patience under pressure","Holding through 2008 required nerve — the drawdown was severe and prolonged. Investors who stayed the course participated in the long recovery that followed."],
+   div:["Defensive discipline","Rotating toward defensives and cash cushioned the blow while keeping you in the game. A reasonable, risk-aware response to a systemic shock."],
+   buy:["Contrarian and bold","Buying quality during a systemic crisis can pay off enormously, but only with staying power — the market kept falling for months before it turned."]},
+  timeline:[["done","2007–08 — housing and credit markets deteriorate"],["done","2008 — major financial institutions fail; markets fall sharply"],["cur","2009 onward — a prolonged recovery begins"]],
+  timelineSrc:"⚠︎ Illustrative timeline — specific figures pending official-source verification."},
+ {id:"dotcom",title:"Dot-Com Bubble · 2000",warn:"⚠️ Tech valuations collapsing",sub:"The hype is unwinding.",
+  verified:false,impactHd:"Market impact — 2000–02 (illustrative)",
+  impacts:[["Tech / internet stocks","Steep decline ↓","negc"],["Profitless startups","Collapsing ↓","negc"],["Investor sentiment","Fear · illustrative","mono2"]],
+  source:"⚠︎ Illustrative — figures not yet verified against an official source.",
+  news:"High-flying internet stocks crater as profits fail to appear",
+  choices:[["sell","Sell everything"],["hold","Hold and wait"],["div","Shift to profitable companies"],["buy","Average down on tech"]],
+  fb:{
+   sell:["You exited the hype","Selling as the bubble burst limited losses in profitless names, but broad selling also meant missing the strong recovery in genuinely profitable technology businesses."],
+   hold:["Held through the unwind","Holding profitless, hyped stocks through the dot-com bust was punishing. Holding quality, cash-generating tech was far more survivable — the difference was fundamentals."],
+   div:["Flight to fundamentals","Rotating from hype toward profitable companies was the lesson of the era — businesses with real earnings recovered; story-only stocks often didn't."],
+   buy:["Risky averaging","Averaging down works only if the underlying business is sound. Many dot-com names had no path to profit — averaging into those destroyed capital."]},
+  timeline:[["done","2000 — speculative tech valuations peak"],["done","2000–02 — profitless internet stocks collapse"],["cur","Survivors with real earnings recover over the following years"]],
+  timelineSrc:"⚠︎ Illustrative timeline — specific figures pending official-source verification."}
+];
+let activeCrisis=0;
+function renderCrisisCards(){
+  const rec=["🦠","🏦","💻"];
+  $("crisis-cards").innerHTML=crises.map((c,i)=>{
+    const done=state.crisisChoices[c.id];
+    return '<div class="card" style="margin-bottom:12px;cursor:pointer'+(i===0?';border-color:rgba(232,167,59,.4)':'')+'" onclick="openCrisis('+i+')">'
+      +'<div class="row between"><div class="row"><div style="width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#3a2018,#101822);display:grid;place-items:center;font-size:22px">'+rec[i]+'</div>'
+      +'<div><div style="font-family:var(--disp);font-weight:600;font-size:15px">'+tr(c.title)+'</div><small style="color:var(--tx2);font-size:11px">'+(done?tr("Completed ✓"):(i===0?tr("Recommended"):tr("Tap to play")))+'</small></div></div>'
+      +'<span class="pill'+(i===0?' gold':'')+'">'+tr("Play")+' ›</span></div></div>';
+  }).join("");
+  renderSimGate();
+}
+function openCrisis(i){
+  activeCrisis=i; const c=crises[i];
+  $("cr-title").textContent=tr(c.title);
+  $("cr-warn").textContent=tr(c.warn);
+  $("cr-hero-sub").textContent=tr(c.sub);
+  $("cr-impact-hd").textContent=tr(c.impactHd);
+  $("cr-impacts").innerHTML=c.impacts.map(im=>{
+    const cls = im[2]==="mono2" ? 'mono" style="color:var(--tx2)' : im[2]+' mono';
+    const ds = im[3]? ' data-source="'+im[3]+'"':'';
+    return '<div class="impact"'+ds+'><span style="color:var(--tx2)">'+tr(im[0])+'</span><b class="'+cls+'">'+tr(im[1])+'</b></div>';
+  }).join("");
+  $("cr-source").textContent=tr(c.source);
+  $("cr-news").textContent=tr(c.news);
+  $("cr-choices").innerHTML=c.choices.map(ch=>'<div class="choice" onclick="crisisDecide(\''+ch[0]+'\')"><div class="k" style="width:26px;height:26px;border-radius:8px;border:1.5px solid var(--tx3);display:grid;place-items:center;font-family:var(--disp);font-weight:600;font-size:12px;color:var(--tx2)">•</div><div>'+tr(ch[1])+'</div></div>').join("");
+  $("s3-clock").textContent="00:45";
+  go("s3-stage");
+}
+function crisisDecide(k){
+  const c=crises[activeCrisis];
+  document.querySelectorAll("#cr-choices .choice").forEach(x=>x.style.pointerEvents="none");
+  $("s3-verdict").textContent=tr(c.fb[k][0]);
+  $("s3-fbtxt").textContent=tr(c.fb[k][1]);
+  $("cr-timeline").innerHTML=c.timeline.map(t=>'<div class="mile '+t[0]+'"><div class="dot"></div><div style="font-size:12.5px">'+tr(t[1])+'</div></div>').join("");
+  $("cr-timeline-src").textContent=tr(c.timelineSrc);
+  if(!state.crisisChoices[c.id]){ state.xp+=120; state.decisions++; }
+  state.crisisChoices[c.id]=k; save();
+  go("s3-debrief");
+}
+function afterCrisis(){
+  challengeProgress("crisis");
+  if(!state.unlocked[4]){ unlockStage(4); toast(tr("AI Scenarios unlocked")); }
+  renderCrisisCards();
+  go("s4-home"); setTab("t-scen");
+}
+
+/* ================= STAGE 4 · AI SCENARIOS (reused engine) ================= */
+const scenarios=[
+ {
+  h:"📰 Central bank hikes rates 0.75% to fight an inflation surge",
+  desc:"Inflation ran hot for a third straight month, forcing a larger-than-expected hike. Borrowing costs jump, high-growth tech looks expensive, and traders are pricing in a possible slowdown.",
+  s:32,sl:"Fearful",
+  assets:[{n:"Tech Sector",v:"-4.1% ↓",c:"negc"},{n:"Bonds",v:"+2.3% ↑",c:"pos"},{n:"Gold",v:"+1.9% ↑",c:"pos"}],
+  options:[
+   {label:"Buy more tech on the dip",pnl:"−SAR 610",val:"−2.1%",imp:"Tech weight 41% → 46%",risk:["High","hi"],
+    mentor:"Adding to a falling sector can pay off long-term, but you increased concentration right as rates pressure valuations. Experienced investors average in slowly rather than all at once.",
+    lesson:"Averaging down works only if you also manage position size."},
+   {label:"Hold your positions",pnl:"−SAR 180",val:"−0.6%",imp:"Allocation unchanged",risk:["Moderate","mid"],
+    mentor:"Doing nothing is a real strategy. You avoided panic-selling and kept your compounding intact, though a heavy tech tilt still leaves you exposed if hikes continue.",
+    lesson:"Time in the market usually beats timing the market."},
+   {label:"Sell part, add bonds",pnl:"+SAR 90",val:"+0.3%",imp:"Tech 41% → 32%, Bonds +9%",risk:["Lower","lo"],
+    mentor:"Trimming into strength in bonds is a classic rate-hike hedge — you reduced risk without abandoning the market. The trade-off is a smaller rebound if tech recovers fast.",
+    lesson:"Rebalancing turns volatility into a discipline, not a threat."},
+   {label:"Sell everything to cash",pnl:"SAR 0 realized",val:"0.0%",imp:"100% cash",risk:["Lower","lo"],
+    mentor:"Cash feels safe and removes stress, but you locked in the drawdown and now face the hard question of when to get back in. Markets often rebound before the news feels better.",
+    lesson:"Being out of the market is itself a risky bet."},
+   {label:"Wait for the next data print",pnl:"SAR 0",val:"0.0%",imp:"No change",risk:["Moderate","mid"],
+    mentor:"Waiting for the next inflation report is reasonable, but 'wait' can quietly become indecision. Define in advance what data would actually change your mind.",
+    lesson:"A plan with triggers beats reacting headline by headline."}
+  ]
+ },
+ {
+  h:"🚀 AI chipmaker crushes earnings — guidance raised sharply",
+  desc:"A leading AI-chip maker you hold beat revenue by 28% and lifted forward guidance, citing surging data-center demand. The stock gaps up 12% pre-market and the whole sector is euphoric.",
+  s:80,sl:"Greedy",
+  assets:[{n:"Your Chip Holding",v:"+12.4% ↑",c:"pos"},{n:"AI Sector",v:"+6.1% ↑",c:"pos"},{n:"Bonds",v:"-0.5% ↓",c:"negc"}],
+  options:[
+   {label:"Buy more to ride momentum",pnl:"+SAR 540",val:"+1.8%",imp:"Single stock 22% → 29%",risk:["High","hi"],
+    mentor:"Momentum is real, but buying after a 12% gap means chasing. One stock at ~29% of your portfolio is a concentration bet that can reverse as fast as it rose.",
+    lesson:"Great company ≠ great price. Valuation still matters."},
+   {label:"Hold and let it run",pnl:"+SAR 300",val:"+1.0%",imp:"Allocation unchanged",risk:["Moderate","mid"],
+    mentor:"Letting winners run is how big returns are made, and you captured the full move. Just stay aware that your position is now a larger share of your risk.",
+    lesson:"Let winners run — but know how big they've become."},
+   {label:"Sell part, lock in profit",pnl:"+SAR 210 realized",val:"+0.7%",imp:"Stock 22% → 15%",risk:["Lower","lo"],
+    mentor:"Taking some profit after a spike de-risks the position while keeping upside — a tactic pros call 'selling down to the sleeping point.' You do cap gains if the rally continues.",
+    lesson:"You never go broke taking a sensible profit."},
+   {label:"Sell everything, take the win",pnl:"+SAR 720 realized",val:"+2.4%",imp:"Position closed",risk:["Lower","lo"],
+    mentor:"Booking the full gain feels great and removes single-stock risk, but you exit a business that just raised guidance — and may owe more in a taxable account. Ask what you'll do with the cash.",
+    lesson:"Selling a winner has an opportunity cost, not just a payoff."}
+  ]
+ },
+ {
+  h:"🏦 Regional bank collapses — contagion fears hit the sector",
+  desc:"A mid-size bank failed overnight after a deposit run, and investors fear which lender is next. Financial stocks are selling off hard while money rotates into safe havens.",
+  s:18,sl:"Panic",
+  assets:[{n:"Bank Stocks",v:"-9.3% ↓",c:"negc"},{n:"Gold",v:"+4.6% ↑",c:"pos"},{n:"Treasuries",v:"+3.2% ↑",c:"pos"}],
+  options:[
+   {label:"Buy quality banks cheap",pnl:"−SAR 480",val:"−1.6%",imp:"Financials 18% → 24%",risk:["High","hi"],
+    mentor:"Crises can create bargains in strong banks, but contagion is unpredictable and you're catching a falling knife. Size any purchase so a further drop won't force you to sell.",
+    lesson:"In a panic, survival matters more than being early."},
+   {label:"Hold and ride it out",pnl:"−SAR 210",val:"−0.7%",imp:"Allocation unchanged",risk:["Moderate","mid"],
+    mentor:"If your banks are well-capitalized, holding avoids selling into fear. The risk is that sentiment, not fundamentals, drives prices in the short run.",
+    lesson:"Markets can stay irrational longer than they feel survivable."},
+   {label:"Sell part, raise cash",pnl:"−SAR 120 realized",val:"−0.4%",imp:"Financials 18% → 9%, cash +9%",risk:["Lower","lo"],
+    mentor:"Cutting exposure to a spreading crisis is prudent risk management, and cash gives you options if better opportunities appear. You accept a small realized loss for peace of mind.",
+    lesson:"Reducing risk in uncertainty is defense, not defeat."},
+   {label:"Rotate into safe havens",pnl:"+SAR 160",val:"+0.5%",imp:"Added gold + treasuries",risk:["Lower","lo"],
+    mentor:"Moving toward gold and treasuries is a textbook flight-to-safety and it worked here. Just remember havens can lag badly once confidence returns.",
+    lesson:"Diversification across asset types cushions single-sector shocks."},
+   {label:"Wait for regulators to act",pnl:"SAR 0",val:"0.0%",imp:"No change",risk:["Moderate","mid"],
+    mentor:"Central banks often backstop banking panics, so waiting can be wise. But 'wait' without a trigger can mean freezing while the situation evolves against you.",
+    lesson:"Know in advance what news would make you act."}
+  ]
+ },
+ {
+  h:"🛢️ Oil spikes 12% overnight on a supply shock",
+  desc:"A geopolitical flare-up disrupted a major shipping route, and crude jumped double digits. Energy stocks surge, airlines and shippers get hit, and inflation worries return.",
+  s:44,sl:"Volatile",
+  assets:[{n:"Energy Stocks",v:"+6.8% ↑",c:"pos"},{n:"Airlines",v:"-5.4% ↓",c:"negc"},{n:"Gold",v:"+2.1% ↑",c:"pos"}],
+  options:[
+   {label:"Buy energy to catch the move",pnl:"+SAR 260",val:"+0.9%",imp:"Energy 8% → 15%",risk:["High","hi"],
+    mentor:"Energy benefits directly from the shock, but supply spikes can reverse the moment the disruption eases. You're partly betting on geopolitics, which is hard to forecast.",
+    lesson:"Chasing a headline is speculation, not investing."},
+   {label:"Hold a diversified book",pnl:"+SAR 40",val:"+0.1%",imp:"Allocation unchanged",risk:["Lower","lo"],
+    mentor:"Because you hold a mix, your energy gains offset your airline losses — that's diversification quietly doing its job. Nothing dramatic, which is exactly the point.",
+    lesson:"A diversified portfolio turns a shock into a wash."},
+   {label:"Sell airlines to cut losses",pnl:"−SAR 150 realized",val:"−0.5%",imp:"Airlines trimmed to 0%",risk:["Moderate","mid"],
+    mentor:"Exiting the most-hurt names limits damage if oil stays high, but if the disruption resolves quickly you'll have sold the biggest rebound candidates.",
+    lesson:"Cutting a loser is valid — just not purely out of fear."},
+   {label:"Wait one week for clarity",pnl:"SAR 0",val:"0.0%",imp:"No change",risk:["Moderate","mid"],
+    mentor:"Supply shocks are noisy; a week can reveal whether this is temporary or structural. The cost is missing the sharpest moves in either direction.",
+    lesson:"Patience is cheap when the outcome is genuinely unknown."}
+  ]
+ },
+ {
+  h:"⚠️ Accounting scandal hits a company you own",
+  desc:"A short-seller report alleges a large holding overstated revenue, and an SEC inquiry is rumored. The stock drops 18% and management's credibility is suddenly in question.",
+  s:28,sl:"Anxious",
+  assets:[{n:"Your Holding",v:"-18.2% ↓",c:"negc"},{n:"Its Sector",v:"-2.4% ↓",c:"negc"},{n:"Cash",v:"0.0%",c:"mono"}],
+  options:[
+   {label:"Buy the dip — overreaction?",pnl:"−SAR 390",val:"−1.3%",imp:"Position 12% → 17%",risk:["High","hi"],
+    mentor:"Sometimes reports are wrong and the drop is a gift, but accounting fraud is the one problem that can take a stock to zero. Adding before the facts are known is a large gamble.",
+    lesson:"When the numbers themselves are in doubt, so is everything."},
+   {label:"Hold until facts emerge",pnl:"−SAR 160",val:"−0.5%",imp:"Allocation unchanged",risk:["High","hi"],
+    mentor:"Holding avoids selling on an unproven allegation, but if fraud is confirmed, losses can deepen fast. Weigh how much of your portfolio you're willing to risk on being right.",
+    lesson:"Governance and trust are part of a company's value."},
+   {label:"Sell part to reduce exposure",pnl:"−SAR 210 realized",val:"−0.7%",imp:"Position 12% → 6%",risk:["Moderate","mid"],
+    mentor:"Halving the position respects the uncertainty — you stay in if it's cleared, but survive if it isn't. This 'split the difference' move is underrated in ambiguous situations.",
+    lesson:"You can act decisively without betting everything on one view."},
+   {label:"Sell everything now",pnl:"−SAR 430 realized",val:"−1.4%",imp:"Position closed",risk:["Lower","lo"],
+    mentor:"Exiting fully removes tail risk and frees you from a broken thesis. The downside is a painful realized loss if the allegations prove false and the stock recovers.",
+    lesson:"Protecting capital is the first rule; you can't compound from zero."}
+  ]
+ },
+ {
+  h:"🦠 A new pandemic triggers a sudden market crash",
+  desc:"A fast-spreading outbreak prompts lockdown talk worldwide. Markets gap down across the board, travel and retail crater, while remote-tech and healthcare hold up.",
+  s:20,sl:"Fearful",
+  assets:[{n:"Global Markets",v:"-11.6% ↓",c:"negc"},{n:"Travel & Retail",v:"-19.3% ↓",c:"negc"},{n:"Healthcare",v:"+3.8% ↑",c:"pos"}],
+  options:[
+   {label:"Buy the crash aggressively",pnl:"−SAR 560",val:"−1.9%",imp:"Equity exposure +10%",risk:["High","hi"],
+    mentor:"History rewards buyers of severe panics, but nobody rings a bell at the bottom and drawdowns can extend. Deploying in tranches would keep dry powder for a lower low.",
+    lesson:"The best long-term entries feel the worst in the moment."},
+   {label:"Hold and stay invested",pnl:"−SAR 340",val:"−1.1%",imp:"Allocation unchanged",risk:["Moderate","mid"],
+    mentor:"Staying invested through crashes is what captures the recovery — most gains cluster in a few sharp rebound days. The discomfort is the price of that admission.",
+    lesson:"Missing the 10 best days can halve long-run returns."},
+   {label:"Shift toward defensives",pnl:"−SAR 90",val:"−0.3%",imp:"Added healthcare + staples",risk:["Lower","lo"],
+    mentor:"Rotating toward healthcare and staples softened the blow while keeping you invested. You may lag when the cyclical rebound comes, but you sleep better now.",
+    lesson:"Defensive sectors are shock absorbers, not the whole engine."},
+   {label:"Sell to cash, wait it out",pnl:"SAR 0 realized",val:"0.0%",imp:"Mostly cash",risk:["Lower","lo"],
+    mentor:"Cash removes the pain, but re-entry is the hard part — markets often bottom while headlines are still terrifying. Set a rule now for how you'll get back in.",
+    lesson:"Emotional discipline matters most exactly when it's hardest."}
+  ]
+ },
+ {
+  h:"📱 Blockbuster product launch beats expectations",
+  desc:"A consumer-tech company you own unveiled a product that sold out in hours, with reviewers raving. The stock rises 8% and analysts race to lift targets.",
+  s:66,sl:"Optimistic",
+  assets:[{n:"Your Holding",v:"+8.2% ↑",c:"pos"},{n:"Suppliers",v:"+4.1% ↑",c:"pos"},{n:"Competitor",v:"-3.3% ↓",c:"negc"}],
+  options:[
+   {label:"Buy more on the strength",pnl:"+SAR 300",val:"+1.0%",imp:"Position 15% → 20%",risk:["Moderate","mid"],
+    mentor:"Strong launches can start multi-quarter runs, so adding isn't unreasonable. Just check whether the good news is already priced in before you pay up.",
+    lesson:"Buy the business and the price — not just the excitement."},
+   {label:"Hold and monitor sales data",pnl:"+SAR 190",val:"+0.6%",imp:"Allocation unchanged",risk:["Lower","lo"],
+    mentor:"Holding while you wait for real sell-through data is measured — hype fades, numbers don't. You participate in the move without over-committing on day one.",
+    lesson:"Let evidence, not enthusiasm, size your conviction."},
+   {label:"Sell part to rebalance",pnl:"+SAR 140 realized",val:"+0.5%",imp:"Position 15% → 11%",risk:["Lower","lo"],
+    mentor:"Trimming a position that grew on good news keeps your allocation intentional rather than letting one winner dominate. The cost is slightly less upside.",
+    lesson:"Rebalancing keeps a portfolio from quietly becoming a single bet."},
+   {label:"Buy the beaten-down rival",pnl:"−SAR 70",val:"−0.2%",imp:"Added competitor 0% → 5%",risk:["High","hi"],
+    mentor:"Contrarian bets on the loser can work if the market overreacts, but you're fighting clear momentum and a real product gap. Have a specific reason beyond 'it's cheaper.'",
+    lesson:"Cheap can get cheaper without a catalyst to turn it."}
+  ]
+ },
+ {
+  h:"💱 Currency crisis hits an emerging market you hold",
+  desc:"An emerging-market currency you're exposed to fell 15% as capital flees and the central bank hikes to defend it. Local stocks tumble in dollar terms and volatility spikes.",
+  s:34,sl:"Uneasy",
+  assets:[{n:"EM Fund (USD)",v:"-13.7% ↓",c:"negc"},{n:"US Dollar",v:"+2.9% ↑",c:"pos"},{n:"Gold",v:"+1.8% ↑",c:"pos"}],
+  options:[
+   {label:"Add — valuations look cheap",pnl:"−SAR 350",val:"−1.2%",imp:"EM 10% → 15%",risk:["High","hi"],
+    mentor:"EM assets can snap back hard once a currency stabilizes, but timing that turn is notoriously difficult and the slide may not be over. Currency risk can swamp stock picking.",
+    lesson:"Currency moves can dwarf the returns of the underlying assets."},
+   {label:"Hold your global mix",pnl:"−SAR 120",val:"−0.4%",imp:"Allocation unchanged",risk:["Moderate","mid"],
+    mentor:"Because EM is only a slice of a global portfolio, the damage is contained — a good argument for not over-allocating to any single region. Holding keeps your long-term thesis intact.",
+    lesson:"Geographic diversification limits any one country's blow-up."},
+   {label:"Trim EM, add US dollar assets",pnl:"+SAR 60",val:"+0.2%",imp:"EM 10% → 5%, USD +5%",risk:["Lower","lo"],
+    mentor:"Reducing the shaken region and leaning into strength is sensible risk control during a currency spiral. You may miss the rebound, but you cut a compounding risk.",
+    lesson:"Position sizing is your first defense against the unknown."},
+   {label:"Wait for the currency to settle",pnl:"SAR 0",val:"0.0%",imp:"No change",risk:["Moderate","mid"],
+    mentor:"Currency crises often overshoot then stabilize, so patience can be rewarded. The danger is that 'waiting' becomes hoping — decide what stabilization actually looks like.",
+    lesson:"Define your exit and entry rules before emotion takes over."}
+  ]
+ }
+];
+
+const riskStyle={lo:["Lower","teal"],mid:["Moderate","gold"],hi:["Elevated","warn"]};
+let scOrder=scenarios.map((_,i)=>i).sort(()=>Math.random()-0.5), scP=0, scDone=false;
+
+function scRender(){
+  const s=scenarios[scOrder[scP]];
+  $("sc-headline").textContent=tr(s.h);
+  $("sc-desc").textContent=tr(s.desc);
+  $("sc-sent").style.width=s.s+"%";
+  $("sc-sentlbl").textContent=tr(s.sl);
+  $("sc-assets").innerHTML=s.assets.map(a=>
+    '<div class="impact"><span style="color:var(--tx2)">'+tr(a.n)+'</span><b class="'+a.c+' mono">'+a.v+'</b></div>').join("");
+  $("sc-options").innerHTML=s.options.map((o,i)=>
+    '<button class="btn btn-ghost sc-opt" style="margin-bottom:10px" onclick="scChoose('+i+')">'+tr(o.label)+'</button>').join("");
+  $("sc-outcome").style.display="none";
+  $("sc-fb").style.display="none";
+  $("sc-lesson").style.display="none";
+  scDone=false;
+}
+function scRegen(){
+  scP=(scP+1)%scOrder.length; scRender(); toast(tr("New AI scenario generated"));
+}
+function pnlCls(t){const c=t.trim()[0]; return c==="+"?"pos mono":(c==="−"||c==="-")?"negc mono":"mono";}
+function scChoose(i){
+  if(scDone)return; scDone=true;
+  const o=scenarios[scOrder[scP]].options[i];
+  if(!o)return;
+  const pn=$("oc-pnl"); pn.textContent=o.pnl; pn.className=pnlCls(o.pnl);
+  const vl=$("oc-val"); vl.textContent=o.val; vl.className=pnlCls(o.val);
+  $("oc-imp").textContent=tr(o.imp);
+  const rk=$("oc-risk"), rs=riskStyle[o.risk[1]];
+  rk.textContent=tr(rs[0]); rk.className="pill "+(rs[1]==="warn"?"":rs[1]);
+  rk.style.color = rs[1]==="warn" ? "#F6B23C" : "";
+  $("sc-fbtxt").textContent=tr(o.mentor);
+  $("sc-lessontxt").textContent=tr(o.lesson);
+  $("sc-outcome").style.display="block";
+  $("sc-fb").style.display="flex";
+  $("sc-lesson").style.display="flex";
+  // mark the chosen option, dim the rest — no "correct" implied
+  document.querySelectorAll("#sc-options .sc-opt").forEach((b,bi)=>{
+    b.style.pointerEvents="none";
+    if(bi===i){b.style.borderColor="var(--teal)";b.style.background="rgba(47,217,230,.12)";}
+    else{b.style.opacity=".5";}
+  });
+}
+// persist scenario choice (wrap scChoose)
+const _scChoose=scChoose;
+scChoose=function(i){ _scChoose(i); state.scenarioChoices.push({s:scOrder[scP],o:i}); state.decisions++; save(); challengeProgress("scenario"); };
+
+/* ================= STAGE 5 · AI COACH + INSIGHTS SCREEN ================= */
+const coachReplies={
+ "Why did my portfolio drop?":"You held heavy tech exposure and rates rose — tech fell hardest. Concentration amplified the move. Trimming to ~30% would cushion the next shock.",
+ "Am I too concentrated?":"A little. Tech is about 60% of your practice portfolio. I'd aim for 30–40% and add bonds or gold to smooth volatility.",
+ "What should I learn next?":"Position sizing is your weakest area. Finish it and you'll unlock the next topic.",
+ "__perf":"Performance: decision quality is trending up as you complete lessons and scenarios. Learning velocity is strong.",
+ "__risk":"Risk level: Balanced (47%). Diversification is solid; your main drag is reacting emotionally during crashes. Want a drill?",
+ "__mistake":"Most common mistake so far: over-weighting one asset in exercises. It's improving as you practice."
+};
+function openCoach(){ coachReturn=cur; $("coachOv").classList.add("on"); const d=$("coachfab").querySelector(".dot"); if(d)d.style.display="none"; setSeq5(true); }
+function closeOverlay(id){ $(id).classList.remove("on"); if(id==="coachOv") setSeq5(false); }
+function setSeq5(on){
+  document.querySelectorAll("#seqmap span").forEach(s=>s.classList.remove("act"));
+  if(on){ const s5=document.querySelector('#seqmap span[data-st="5"]'); if(s5)s5.classList.add("act"); }
+  else updateSeq(cur);
+}
+function pushMsg(t,who){const c=$("chat");const d=document.createElement("div");d.className="msg "+who;d.textContent=t;c.appendChild(d);c.scrollTop=c.scrollHeight;}
+function ask(q){
+  if(q==="__insights"){ closeOverlay("coachOv"); openInsights(); return; }
+  const label={"__perf":"Show my performance","__risk":"What's my risk level?","__mistake":"What mistakes am I making?"}[q]||q;
+  pushMsg(tr(label),"me");
+  setTimeout(()=>pushMsg(tr(coachReplies[q]||"Let me analyze that for you…"),"ai"),420);
+}
+function openInsights(){
+  const done=state.decisions;
+  $("ins-decisions").textContent=done;
+  const prog=Math.round(state.lessonProgress/lessons.length*100);
+  $("ins-progress").textContent=prog+"%"; $("ins-progbar").style.width=prog+"%";
+  const ar=state.lang==="ar";
+  $("ins-perf").textContent = done>0
+    ? (ar ? ("سجّلت "+done+" قراراً مُقيّماً. جودة قراراتك تتحسّن مع الممارسة — واصل تطبيق الانضباط نفسه في السيناريوهات.")
+          : ("You've logged "+done+" scored decision"+(done===1?"":"s")+". Decision quality is trending up as you practice — keep applying the same discipline in scenarios."))
+    : (ar ? "لا قرارات مسجّلة بعد. أكمل درساً أو أزمة أو سيناريو وسأبدأ بتتبّع جودة قراراتك هنا."
+          : "No decisions logged yet. Complete a lesson, crisis, or scenario and I'll start tracking your decision quality here.");
+  $("ins-mistake").textContent = state.scenarioChoices.length
+    ? (ar ? "أحياناً تفرط في وزن أصل واحد تحت الضغط. الأمر يتحسّن — واصل تحجيم المراكز وفق مستوى مخاطرك."
+          : "You occasionally over-weight a single asset under pressure. It's improving — keep sizing positions to your risk tier.")
+    : (ar ? "بعد بضعة قرارات في السيناريوهات، سأبرز أنماطك المتكرّرة هنا."
+          : "Once you make a few scenario decisions, I'll surface your recurring patterns here.");
+  const a=state.assessment;
+  if(a && a.comp){
+    const entries=COMP_KEYS.map(k=>[k,a.comp[k]]);
+    const strongest=entries.reduce((m,e)=>e[1]>m[1]?e:m);
+    const weakest=entries.reduce((m,e)=>e[1]<m[1]?e:m);
+    $("ins-strength").textContent = tr(COMP_LABEL[strongest[0]]) + " ("+strongest[1]+"/100)";
+    $("ins-watch").textContent = tr(COMP_LABEL[weakest[0]]) + " ("+weakest[1]+"/100)";
+  } else {
+    $("ins-strength").textContent = tr("Complete the assessment to see this");
+    $("ins-watch").textContent = tr("Complete the assessment to see this");
+  }
+  showTabbar(); go("s5-insights");
+}
+
+/* ================= REWARDS TABS ================= */
+function showRewardTab(id,btn){
+  $("rw-chal").style.display=id==="rw-chal"?"block":"none";
+  $("rw-mile").style.display=id==="rw-mile"?"block":"none";
+  btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.remove("on"));
+  btn.classList.add("on");
+}
+
+/* ================= CHALLENGE SYSTEM ================= */
+const CHALLENGES=[
+  {id:"lesson", icon:"📅", ic_bg:"rgba(63,193,214,.15)", title:"Daily · Complete 1 lesson", reward:"+50 XP", goal:1,
+   go(){ showTabbar(); setTab("t-learn"); openNextLesson(); }},
+  {id:"crisis", icon:"🗓️", ic_bg:"rgba(232,167,59,.15)", title:"Weekly · Survive 3 crises", reward:"+300 XP + badge", goal:3,
+   locked(){ return !state.unlocked[3]; }, lockMsg:"Complete a lesson to unlock Crises",
+   go(){ showTabbar(); renderCrisisCards(); go("s3-select"); setTab("t-crises"); }},
+  {id:"scenario", icon:"⚡", ic_bg:"rgba(157,123,255,.16)", title:"Trade an AI scenario", reward:"+80 XP", goal:1,
+   locked(){ return !state.unlocked[4]; }, lockMsg:"Survive a crisis to unlock AI Scenarios",
+   go(){ showTabbar(); scRender(); go("s4-home"); setTab("t-scen"); }}
+];
+function chState(id){ return state.challenges[id]||(state.challenges[id]={accepted:false,done:false,count:0}); }
+function renderChallenges(){
+  const box=$("rw-chal"); if(!box) return;
+  box.innerHTML=CHALLENGES.map(c=>{
+    const s=chState(c.id);
+    const prog = c.goal>1 ? ' <span class="mono" style="font-size:10px;color:var(--tx3)">'+Math.min(s.count,c.goal)+'/'+c.goal+'</span>' : '';
+    let right;
+    if(s.done)        right='<span class="chal-done">✓ '+tr("Done")+'</span>';
+    else if(s.accepted) right='<button class="pill" style="border-color:var(--teal);color:var(--teal)" onclick="challengeGo(\''+c.id+'\')">'+tr("Go")+' ›</button>';
+    else              right='<button class="pill gold" onclick="challengeAccept(\''+c.id+'\')">'+tr("Accept")+'</button>';
+    return '<div class="chal'+(s.done?' chal-complete':'')+'" id="chal-'+c.id+'"><div class="ic" style="background:'+c.ic_bg+'">'+(s.done?'<span class="chal-check">✓</span>':c.icon)+'</div>'
+      +'<div style="flex:1"><div style="font-family:var(--disp);font-weight:600;font-size:13.5px" '+(AR[c.title]?'':'')+'>'+tr(c.title)+prog+'</div>'
+      +'<small style="color:var(--tx2);font-size:11px">'+tr(c.reward)+(s.done?' · '+tr("Completed ✓"):'')+'</small></div>'+right+'</div>';
+  }).join("");
+}
+function challengeAccept(id){
+  const c=CHALLENGES.find(x=>x.id===id), s=chState(id);
+  if(c.locked && c.locked()){ toast(tr(c.lockMsg)); return; }
+  s.accepted=true; save(); renderChallenges();
+  toast(tr("Challenge accepted"));
+  setTimeout(()=>c.go(),240);      // guide the user straight to the activity
+}
+function challengeGo(id){
+  const c=CHALLENGES.find(x=>x.id===id);
+  if(c.locked && c.locked()){ toast(tr(c.lockMsg)); return; }
+  c.go();
+}
+/* progress hooks — called when the underlying activity happens */
+function challengeProgress(id,inc){
+  const c=CHALLENGES.find(x=>x.id===id), s=chState(id);
+  if(!s.accepted || s.done) return;
+  s.count=(s.count||0)+(inc||1);
+  if(s.count>=c.goal){ s.done=true; s.count=c.goal; save(); onChallengeComplete(c); }
+  else { save(); renderChallenges(); }
+}
+function onChallengeComplete(c){
+  const rewardXP = c.id==="crisis"?300 : c.id==="scenario"?80 : 50;
+  state.xp+=rewardXP; save();
+  renderChallenges(); syncRewards();
+  // subtle celebration
+  toast("🎉 "+tr("Challenge complete!"));
+  const row=$("chal-"+c.id);
+  if(row){ row.classList.remove("chal-pop"); void row.offsetWidth; row.classList.add("chal-pop"); burstConfetti(row); }
+}
+function syncRewards(){ $("rw-xp").textContent=state.xp.toLocaleString(); $("rw-coins").textContent=state.coins.toLocaleString(); renderChallenges(); }
+
+/* ================= STRATEGIC LEADERBOARD ================= */
+// weights: risk .25, diversification .20, consistency .20, crisis response .15, logic .10, profit .10
+const W={risk:.25,div:.20,cons:.20,resp:.15,logic:.10,profit:.10};
+function strat(t){ return Math.round(W.risk*t.risk+W.div*t.div+W.cons*t.cons+W.resp*t.resp+W.logic*t.logic+W.profit*t.profit); }
+let teamsDefault=[
+ {name:"Team Beta",risk:88,div:91,cons:85,resp:79,logic:84,profit:61,pnl:6.1,riskPct:38,you:false,prev:0},
+ {name:"Team Gamma",risk:82,div:74,cons:88,resp:72,logic:80,profit:70,pnl:9.4,riskPct:44,you:false,prev:0},
+ {name:"Team Alpha",risk:34,div:21,cons:40,resp:55,logic:25,profit:98,pnl:18.4,riskPct:81,you:false,prev:0},
+ {name:"Team Delta",risk:70,div:66,cons:62,resp:68,logic:64,profit:55,pnl:4.8,riskPct:47,you:false,prev:0},
+ {name:"Your Team",risk:76,div:72,cons:68,resp:70,logic:74,profit:60,pnl:7.2,riskPct:41,you:true,prev:0}
+];
+let teams=DB.get("teams",null)||teamsDefault.map(t=>({...t}));
+let lbLastLeader=null;
+function rankTeams(){
+  teams.forEach(t=>t.score=strat(t));
+  teams.sort((a,b)=>b.score-a.score);
+  teams.forEach((t,i)=>{ t.rank=i+1; });
+}
+function renderLeaderboard(){
+  // reflect the user's real activity: nudge Your Team by decisions made
+  const you=teams.find(t=>t.you);
+  const bump=Math.min(12, state.decisions*1.5);
+  you.cons=Math.min(95,68+bump); you.logic=Math.min(95,74+bump*0.6);
+  rankTeams();
+  const best=teams[0];
+  $("lb-best-name").textContent=tr(best.name);
+  $("lb-best-score").textContent=best.score;
+  $("lb-best-why").textContent = leaderWhy(best);
+  $("lb-list").innerHTML=teams.map(t=>{
+    const riskCls = t.riskPct>=65?'style="color:#F6B23C"':(t.riskPct<=45?'class="teal-t"':'');
+    return '<div class="lbrow'+(t.you?' you':'')+'" onclick="toggleBreakdown(this,'+"'"+t.name.replace(/'/g,"")+"'"+')">'
+      +'<div class="rank'+(t.rank<=3?' top':'')+'">'+t.rank+'</div>'
+      +'<div class="ava" style="width:34px;height:34px;border-radius:10px;font-size:13px">'+tr(t.name)[0]+(t.you?"":"")+'</div>'
+      +'<div style="flex:1"><div style="font-family:var(--disp);font-weight:600;font-size:13px">'+tr(t.name)+(t.you?' <span class="pill teal" style="padding:2px 7px;font-size:9px">'+tr("you")+'</span>':'')+(t.rank===1?' <span class="pill gold" style="padding:2px 7px;font-size:9px">🏆 '+tr("Best Strategy")+'</span>':'')+'</div>'
+      +'<div style="display:flex;gap:10px;margin-top:3px;font-size:10.5px;color:var(--tx2)"><span>'+tr("Profit")+' +'+t.pnl.toFixed(1)+'%</span><span '+riskCls+'>'+tr("Risk")+' '+t.riskPct+'%</span></div></div>'
+      +'<b class="mono gold-t" style="font-size:16px">'+t.score+'</b></div>'
+      +'<div class="bd" style="display:none;padding:4px 12px 12px"><div class="sub" style="font-size:10.5px;margin:0 0 6px">'+tr("Strategic Score breakdown")+'</div>'+bdBars(t)+'</div>';
+  }).join("");
+  const leaderChanged = lbLastLeader && lbLastLeader!==best.name;
+  if(leaderChanged){ $("lb-insight").style.display="flex"; $("lb-insight-txt").textContent=changeInsight(best); }
+  lbLastLeader=best.name;
+  DB.set("teams",teams);
+}
+function bdBars(t){
+  const rows=[[tr("Risk mgmt"),t.risk],[tr("Diversification"),t.div],[tr("Consistency"),t.cons],[tr("Crisis response"),t.resp],[tr("Investment logic"),t.logic],[tr("Profit"),t.profit]];
+  return rows.map(r=>'<div class="row between" style="margin:4px 0"><span style="font-size:10.5px;color:var(--tx2)">'+r[0]+'</span><div class="bar" style="flex:1;margin:0 8px;height:6px"><i style="width:'+r[1]+'%"></i></div><b class="mono" style="font-size:10.5px;width:24px;text-align:right">'+r[1]+'</b></div>').join("");
+}
+function toggleBreakdown(row,name){ const bd=row.nextElementSibling; if(bd&&bd.classList.contains("bd")) bd.style.display = bd.style.display==="none"?"block":"none"; }
+function leaderWhy(t){
+  if(state.lang==="ar"){
+    if(t.profit>=90 && t.risk<50) return "يحقّق "+tr(t.name)+" أعلى ربح خام، لكن لاحظ انخفاض درجتي إدارة المخاطر والتنويع — رهان عالي المخاطر نجح هذه الجولة، لا استراتيجية مستدامة.";
+    return "يتصدّر "+tr(t.name)+" بدرجة استراتيجية "+t.score+". قوّته في قراراته المتوازنة والمنضبطة — إدارة مخاطر قوية ("+t.risk+") واتساق ("+t.cons+") — بدل ملاحقة أكبر ربح. الربح يمثّل 10% فقط من الدرجة، لذا تفوز الاستراتيجية الثابتة.";
+  }
+  if(t.profit>=90 && t.risk<50) return tr(t.name)+" posts the highest raw profit, but note the low risk-management and diversification scores — a high-risk bet that paid off this round rather than sustainable strategy.";
+  return tr(t.name)+" leads with a Strategic Score of "+t.score+". Their strength is balanced, disciplined decisions — strong risk management ("+t.risk+") and consistency ("+t.cons+") — rather than chasing the biggest profit. Profit is only 10% of the score, so steady strategy wins.";
+}
+function changeInsight(best){
+  if(state.lang==="ar")
+    return "تصدّر "+tr(best.name)+" المركز الأول بفضل إدارة مخاطر متسقة وتنويع عبر الجولات — لا بفضل صفقة محظوظة واحدة. أما الفرق ذات الربح الخام الأعلى مع تركّز مرتفع فحصلت على درجات أقل، لأن الربح محدود بـ10% من الدرجة الاستراتيجية.";
+  return tr(best.name)+" moved into #1 on the strength of consistent risk management and diversification across rounds — not a single lucky trade. Teams with higher raw profit but heavy concentration scored lower because profit is capped at 10% of the Strategic Score.";
+}
+function simulateRound(){
+  teams.forEach(t=>{
+    const j=()=> (Math.random()*10-5);
+    ["risk","div","cons","resp","logic","profit"].forEach(k=>{ t[k]=Math.max(5,Math.min(99,Math.round(t[k]+j()))); });
+    t.pnl=Math.max(-8,+(t.pnl+(Math.random()*4-1.5)).toFixed(1));
+    t.riskPct=Math.max(20,Math.min(92,Math.round(t.riskPct+(Math.random()*8-4))));
+  });
+  renderLeaderboard();
+  toast(tr("Round simulated — ranks updated"));
+}
+
+/* ================= RESET ================= */
+function resetApp(){
+  DB.clear();
+  state={xp:4250,coins:12540,unlocked:{2:true,3:false,4:false},lessonProgress:0,assessment:null,journey:null,crisisChoices:{},scenarioChoices:[],decisions:0,lang:state.lang||"en",langChosen:!!state.langChosen,streak:state.streak||{count:0,last:null},challenges:{}};
+  journey=[0,1,2,3,4];
+  teams=teamsDefault.map(t=>({...t})); lbLastLeader=null;
+  ["t-crises","t-scen"].forEach(id=>{const t=$(id);t.classList.add("locked");if(!t.querySelector(".lock")){const s=document.createElement("span");s.className="lock";s.textContent="🔒";t.insertBefore(s,t.querySelector("span")||null);}});
+  save();
+  applyLang(state.lang||"en");
+  syncHub(); syncRewards();
+  startSplash();
+}
+/* in-app Reset Progress (confirmation modal) */
+function openResetModal(){ $("resetOv").classList.add("on"); }
+let settingsReturn="s6-home";
+function openSettings(){ settingsReturn = (cur==="s9-lang"?settingsReturn:cur); showTabbar(); go("s9-settings"); syncSettingsUI(); }
+function closeSettings(){ go(settingsReturn||"s6-home"); }
+
+/* ===== preferences: notifications · companion panel · reduced motion · text size ===== */
+function applyPrefs(){
+  const app=$("app"); if(!app) return;
+  app.classList.toggle("reduce-motion", !!prefs.reduceMotion);
+  app.classList.remove("tsz-sm","tsz-md","tsz-lg"); app.classList.add("tsz-"+(prefs.textSize||"md"));
+  const fab=$("coachfab"); if(fab){ const inApp=!noFab.includes(cur); fab.style.display=(inApp && prefs.companion!==false)?"grid":"none"; }
+}
+function syncSettingsUI(){
+  ["notif","companion","reduceMotion"].forEach(k=>{ const el=$("sw-"+k); if(el) el.classList.toggle("on", !!prefs[k]); });
+  document.querySelectorAll("#seg-tsz button").forEach(b=>b.classList.toggle("on", b.getAttribute("data-sz")===(prefs.textSize||"md")));
+}
+function togglePref(key){
+  prefs[key]=!prefs[key]; savePrefs(); applyPrefs(); syncSettingsUI();
+  if(key==="companion") toast(prefs.companion?tr("Companion panel enabled"):tr("Companion panel hidden — the Coach tab is still available"));
+  else if(key==="notif") toast(prefs.notif?tr("Notifications enabled"):tr("Notifications disabled"));
+  else if(key==="reduceMotion") toast(prefs.reduceMotion?tr("Reduced motion on"):tr("Reduced motion off"));
+}
+function setTextSize(sz){ prefs.textSize=sz; savePrefs(); applyPrefs(); syncSettingsUI(); toast(tr("Text size updated")); }
+function contactSupport(){ toast(tr("Support: support@riskandrise.app")); }
+function sendFeedback(){ toast(tr("Thanks for your feedback! (demo)")); }
+function openLangScreen(){ go("s9-lang"); }
+function toggleAcc(id,row){
+  const open=row.classList.toggle("open");
+  // close siblings for a clean accordion
+  document.querySelectorAll(".set-acc.open").forEach(el=>{ if(el!==row) el.classList.remove("open"); });
+}
+function confirmReset(){ closeOverlay("resetOv"); resetApp(); toast(tr("Progress reset — starting a new journey")); }
+
+/* backdrop close */
+["coachOv","resetOv"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target.id===id)closeOverlay(id);}));
+
+/* crisis countdown — only on the crisis stage, undecided */
+setInterval(()=>{
+  if(cur!=="s3-stage")return;
+  const el=$("s3-clock");if(!el)return;
+  let [m,s]=el.textContent.split(":").map(Number);
+  s--; if(s<0){s=59;m--;} if(m<0)return;
+  el.textContent=[m,s].map(x=>String(x).padStart(2,"0")).join(":");
+},1000);
+
+/* add coach quick-button + insights entry into overlay */
+(function(){
+  const qb=document.querySelector("#coachOv .qbtns");
+  if(qb && !qb.querySelector(".ins-btn")){
+    const b=document.createElement("button"); b.className="qbtn ins-btn"; b.textContent=tr("📊 Open full insights"); b.setAttribute("onclick","ask('__insights')");
+    qb.appendChild(b);
+  }
+})();
+
+/* ================= INIT ================= */
+updateStreak();
+if(state.journey && Array.isArray(state.journey) && state.journey.length===5) journey=state.journey;
+applyLang(state.lang||"en");
+scRender();
+syncHub(); syncRewards();
+// restore unlocked tabs from storage
+if(state.unlocked[3]){const t=$("t-crises");t.classList.remove("locked");const l=t.querySelector(".lock");if(l)l.remove();}
+if(state.unlocked[4]){const t=$("t-scen");t.classList.remove("locked");const l=t.querySelector(".lock");if(l)l.remove();}
+applyPrefs();
+boot();

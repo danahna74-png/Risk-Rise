@@ -1,0 +1,610 @@
+[
+  {
+    "h": "📰 Central bank hikes rates 0.75% to fight an inflation surge",
+    "desc": "Inflation ran hot for a third straight month, forcing a larger-than-expected hike. Borrowing costs jump, high-growth tech looks expensive, and traders are pricing in a possible slowdown.",
+    "s": 32,
+    "sl": "Fearful",
+    "assets": [
+      {
+        "n": "Tech Sector",
+        "v": "-4.1% ↓",
+        "c": "negc"
+      },
+      {
+        "n": "Bonds",
+        "v": "+2.3% ↑",
+        "c": "pos"
+      },
+      {
+        "n": "Gold",
+        "v": "+1.9% ↑",
+        "c": "pos"
+      }
+    ],
+    "options": [
+      {
+        "label": "Buy more tech on the dip",
+        "pnl": "−SAR 610",
+        "val": "−2.1%",
+        "imp": "Tech weight 41% → 46%",
+        "risk": [
+          "High",
+          "hi"
+        ],
+        "mentor": "Adding to a falling sector can pay off long-term, but you increased concentration right as rates pressure valuations. Experienced investors average in slowly rather than all at once.",
+        "lesson": "Averaging down works only if you also manage position size."
+      },
+      {
+        "label": "Hold your positions",
+        "pnl": "−SAR 180",
+        "val": "−0.6%",
+        "imp": "Allocation unchanged",
+        "risk": [
+          "Moderate",
+          "mid"
+        ],
+        "mentor": "Doing nothing is a real strategy. You avoided panic-selling and kept your compounding intact, though a heavy tech tilt still leaves you exposed if hikes continue.",
+        "lesson": "Time in the market usually beats timing the market."
+      },
+      {
+        "label": "Sell part, add bonds",
+        "pnl": "+SAR 90",
+        "val": "+0.3%",
+        "imp": "Tech 41% → 32%, Bonds +9%",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Trimming into strength in bonds is a classic rate-hike hedge — you reduced risk without abandoning the market. The trade-off is a smaller rebound if tech recovers fast.",
+        "lesson": "Rebalancing turns volatility into a discipline, not a threat."
+      },
+      {
+        "label": "Sell everything to cash",
+        "pnl": "SAR 0 realized",
+        "val": "0.0%",
+        "imp": "100% cash",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Cash feels safe and removes stress, but you locked in the drawdown and now face the hard question of when to get back in. Markets often rebound before the news feels better.",
+        "lesson": "Being out of the market is itself a risky bet."
+      },
+      {
+        "label": "Wait for the next data print",
+        "pnl": "SAR 0",
+        "val": "0.0%",
+        "imp": "No change",
+        "risk": [
+          "Moderate",
+          "mid"
+        ],
+        "mentor": "Waiting for the next inflation report is reasonable, but 'wait' can quietly become indecision. Define in advance what data would actually change your mind.",
+        "lesson": "A plan with triggers beats reacting headline by headline."
+      }
+    ]
+  },
+  {
+    "h": "🚀 AI chipmaker crushes earnings — guidance raised sharply",
+    "desc": "A leading AI-chip maker you hold beat revenue by 28% and lifted forward guidance, citing surging data-center demand. The stock gaps up 12% pre-market and the whole sector is euphoric.",
+    "s": 80,
+    "sl": "Greedy",
+    "assets": [
+      {
+        "n": "Your Chip Holding",
+        "v": "+12.4% ↑",
+        "c": "pos"
+      },
+      {
+        "n": "AI Sector",
+        "v": "+6.1% ↑",
+        "c": "pos"
+      },
+      {
+        "n": "Bonds",
+        "v": "-0.5% ↓",
+        "c": "negc"
+      }
+    ],
+    "options": [
+      {
+        "label": "Buy more to ride momentum",
+        "pnl": "+SAR 540",
+        "val": "+1.8%",
+        "imp": "Single stock 22% → 29%",
+        "risk": [
+          "High",
+          "hi"
+        ],
+        "mentor": "Momentum is real, but buying after a 12% gap means chasing. One stock at ~29% of your portfolio is a concentration bet that can reverse as fast as it rose.",
+        "lesson": "Great company ≠ great price. Valuation still matters."
+      },
+      {
+        "label": "Hold and let it run",
+        "pnl": "+SAR 300",
+        "val": "+1.0%",
+        "imp": "Allocation unchanged",
+        "risk": [
+          "Moderate",
+          "mid"
+        ],
+        "mentor": "Letting winners run is how big returns are made, and you captured the full move. Just stay aware that your position is now a larger share of your risk.",
+        "lesson": "Let winners run — but know how big they've become."
+      },
+      {
+        "label": "Sell part, lock in profit",
+        "pnl": "+SAR 210 realized",
+        "val": "+0.7%",
+        "imp": "Stock 22% → 15%",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Taking some profit after a spike de-risks the position while keeping upside — a tactic pros call 'selling down to the sleeping point.' You do cap gains if the rally continues.",
+        "lesson": "You never go broke taking a sensible profit."
+      },
+      {
+        "label": "Sell everything, take the win",
+        "pnl": "+SAR 720 realized",
+        "val": "+2.4%",
+        "imp": "Position closed",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Booking the full gain feels great and removes single-stock risk, but you exit a business that just raised guidance — and may owe more in a taxable account. Ask what you'll do with the cash.",
+        "lesson": "Selling a winner has an opportunity cost, not just a payoff."
+      }
+    ]
+  },
+  {
+    "h": "🏦 Regional bank collapses — contagion fears hit the sector",
+    "desc": "A mid-size bank failed overnight after a deposit run, and investors fear which lender is next. Financial stocks are selling off hard while money rotates into safe havens.",
+    "s": 18,
+    "sl": "Panic",
+    "assets": [
+      {
+        "n": "Bank Stocks",
+        "v": "-9.3% ↓",
+        "c": "negc"
+      },
+      {
+        "n": "Gold",
+        "v": "+4.6% ↑",
+        "c": "pos"
+      },
+      {
+        "n": "Treasuries",
+        "v": "+3.2% ↑",
+        "c": "pos"
+      }
+    ],
+    "options": [
+      {
+        "label": "Buy quality banks cheap",
+        "pnl": "−SAR 480",
+        "val": "−1.6%",
+        "imp": "Financials 18% → 24%",
+        "risk": [
+          "High",
+          "hi"
+        ],
+        "mentor": "Crises can create bargains in strong banks, but contagion is unpredictable and you're catching a falling knife. Size any purchase so a further drop won't force you to sell.",
+        "lesson": "In a panic, survival matters more than being early."
+      },
+      {
+        "label": "Hold and ride it out",
+        "pnl": "−SAR 210",
+        "val": "−0.7%",
+        "imp": "Allocation unchanged",
+        "risk": [
+          "Moderate",
+          "mid"
+        ],
+        "mentor": "If your banks are well-capitalized, holding avoids selling into fear. The risk is that sentiment, not fundamentals, drives prices in the short run.",
+        "lesson": "Markets can stay irrational longer than they feel survivable."
+      },
+      {
+        "label": "Sell part, raise cash",
+        "pnl": "−SAR 120 realized",
+        "val": "−0.4%",
+        "imp": "Financials 18% → 9%, cash +9%",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Cutting exposure to a spreading crisis is prudent risk management, and cash gives you options if better opportunities appear. You accept a small realized loss for peace of mind.",
+        "lesson": "Reducing risk in uncertainty is defense, not defeat."
+      },
+      {
+        "label": "Rotate into safe havens",
+        "pnl": "+SAR 160",
+        "val": "+0.5%",
+        "imp": "Added gold + treasuries",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Moving toward gold and treasuries is a textbook flight-to-safety and it worked here. Just remember havens can lag badly once confidence returns.",
+        "lesson": "Diversification across asset types cushions single-sector shocks."
+      },
+      {
+        "label": "Wait for regulators to act",
+        "pnl": "SAR 0",
+        "val": "0.0%",
+        "imp": "No change",
+        "risk": [
+          "Moderate",
+          "mid"
+        ],
+        "mentor": "Central banks often backstop banking panics, so waiting can be wise. But 'wait' without a trigger can mean freezing while the situation evolves against you.",
+        "lesson": "Know in advance what news would make you act."
+      }
+    ]
+  },
+  {
+    "h": "🛢️ Oil spikes 12% overnight on a supply shock",
+    "desc": "A geopolitical flare-up disrupted a major shipping route, and crude jumped double digits. Energy stocks surge, airlines and shippers get hit, and inflation worries return.",
+    "s": 44,
+    "sl": "Volatile",
+    "assets": [
+      {
+        "n": "Energy Stocks",
+        "v": "+6.8% ↑",
+        "c": "pos"
+      },
+      {
+        "n": "Airlines",
+        "v": "-5.4% ↓",
+        "c": "negc"
+      },
+      {
+        "n": "Gold",
+        "v": "+2.1% ↑",
+        "c": "pos"
+      }
+    ],
+    "options": [
+      {
+        "label": "Buy energy to catch the move",
+        "pnl": "+SAR 260",
+        "val": "+0.9%",
+        "imp": "Energy 8% → 15%",
+        "risk": [
+          "High",
+          "hi"
+        ],
+        "mentor": "Energy benefits directly from the shock, but supply spikes can reverse the moment the disruption eases. You're partly betting on geopolitics, which is hard to forecast.",
+        "lesson": "Chasing a headline is speculation, not investing."
+      },
+      {
+        "label": "Hold a diversified book",
+        "pnl": "+SAR 40",
+        "val": "+0.1%",
+        "imp": "Allocation unchanged",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Because you hold a mix, your energy gains offset your airline losses — that's diversification quietly doing its job. Nothing dramatic, which is exactly the point.",
+        "lesson": "A diversified portfolio turns a shock into a wash."
+      },
+      {
+        "label": "Sell airlines to cut losses",
+        "pnl": "−SAR 150 realized",
+        "val": "−0.5%",
+        "imp": "Airlines trimmed to 0%",
+        "risk": [
+          "Moderate",
+          "mid"
+        ],
+        "mentor": "Exiting the most-hurt names limits damage if oil stays high, but if the disruption resolves quickly you'll have sold the biggest rebound candidates.",
+        "lesson": "Cutting a loser is valid — just not purely out of fear."
+      },
+      {
+        "label": "Wait one week for clarity",
+        "pnl": "SAR 0",
+        "val": "0.0%",
+        "imp": "No change",
+        "risk": [
+          "Moderate",
+          "mid"
+        ],
+        "mentor": "Supply shocks are noisy; a week can reveal whether this is temporary or structural. The cost is missing the sharpest moves in either direction.",
+        "lesson": "Patience is cheap when the outcome is genuinely unknown."
+      }
+    ]
+  },
+  {
+    "h": "⚠️ Accounting scandal hits a company you own",
+    "desc": "A short-seller report alleges a large holding overstated revenue, and an SEC inquiry is rumored. The stock drops 18% and management's credibility is suddenly in question.",
+    "s": 28,
+    "sl": "Anxious",
+    "assets": [
+      {
+        "n": "Your Holding",
+        "v": "-18.2% ↓",
+        "c": "negc"
+      },
+      {
+        "n": "Its Sector",
+        "v": "-2.4% ↓",
+        "c": "negc"
+      },
+      {
+        "n": "Cash",
+        "v": "0.0%",
+        "c": "mono"
+      }
+    ],
+    "options": [
+      {
+        "label": "Buy the dip — overreaction?",
+        "pnl": "−SAR 390",
+        "val": "−1.3%",
+        "imp": "Position 12% → 17%",
+        "risk": [
+          "High",
+          "hi"
+        ],
+        "mentor": "Sometimes reports are wrong and the drop is a gift, but accounting fraud is the one problem that can take a stock to zero. Adding before the facts are known is a large gamble.",
+        "lesson": "When the numbers themselves are in doubt, so is everything."
+      },
+      {
+        "label": "Hold until facts emerge",
+        "pnl": "−SAR 160",
+        "val": "−0.5%",
+        "imp": "Allocation unchanged",
+        "risk": [
+          "High",
+          "hi"
+        ],
+        "mentor": "Holding avoids selling on an unproven allegation, but if fraud is confirmed, losses can deepen fast. Weigh how much of your portfolio you're willing to risk on being right.",
+        "lesson": "Governance and trust are part of a company's value."
+      },
+      {
+        "label": "Sell part to reduce exposure",
+        "pnl": "−SAR 210 realized",
+        "val": "−0.7%",
+        "imp": "Position 12% → 6%",
+        "risk": [
+          "Moderate",
+          "mid"
+        ],
+        "mentor": "Halving the position respects the uncertainty — you stay in if it's cleared, but survive if it isn't. This 'split the difference' move is underrated in ambiguous situations.",
+        "lesson": "You can act decisively without betting everything on one view."
+      },
+      {
+        "label": "Sell everything now",
+        "pnl": "−SAR 430 realized",
+        "val": "−1.4%",
+        "imp": "Position closed",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Exiting fully removes tail risk and frees you from a broken thesis. The downside is a painful realized loss if the allegations prove false and the stock recovers.",
+        "lesson": "Protecting capital is the first rule; you can't compound from zero."
+      }
+    ]
+  },
+  {
+    "h": "🦠 A new pandemic triggers a sudden market crash",
+    "desc": "A fast-spreading outbreak prompts lockdown talk worldwide. Markets gap down across the board, travel and retail crater, while remote-tech and healthcare hold up.",
+    "s": 20,
+    "sl": "Fearful",
+    "assets": [
+      {
+        "n": "Global Markets",
+        "v": "-11.6% ↓",
+        "c": "negc"
+      },
+      {
+        "n": "Travel & Retail",
+        "v": "-19.3% ↓",
+        "c": "negc"
+      },
+      {
+        "n": "Healthcare",
+        "v": "+3.8% ↑",
+        "c": "pos"
+      }
+    ],
+    "options": [
+      {
+        "label": "Buy the crash aggressively",
+        "pnl": "−SAR 560",
+        "val": "−1.9%",
+        "imp": "Equity exposure +10%",
+        "risk": [
+          "High",
+          "hi"
+        ],
+        "mentor": "History rewards buyers of severe panics, but nobody rings a bell at the bottom and drawdowns can extend. Deploying in tranches would keep dry powder for a lower low.",
+        "lesson": "The best long-term entries feel the worst in the moment."
+      },
+      {
+        "label": "Hold and stay invested",
+        "pnl": "−SAR 340",
+        "val": "−1.1%",
+        "imp": "Allocation unchanged",
+        "risk": [
+          "Moderate",
+          "mid"
+        ],
+        "mentor": "Staying invested through crashes is what captures the recovery — most gains cluster in a few sharp rebound days. The discomfort is the price of that admission.",
+        "lesson": "Missing the 10 best days can halve long-run returns."
+      },
+      {
+        "label": "Shift toward defensives",
+        "pnl": "−SAR 90",
+        "val": "−0.3%",
+        "imp": "Added healthcare + staples",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Rotating toward healthcare and staples softened the blow while keeping you invested. You may lag when the cyclical rebound comes, but you sleep better now.",
+        "lesson": "Defensive sectors are shock absorbers, not the whole engine."
+      },
+      {
+        "label": "Sell to cash, wait it out",
+        "pnl": "SAR 0 realized",
+        "val": "0.0%",
+        "imp": "Mostly cash",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Cash removes the pain, but re-entry is the hard part — markets often bottom while headlines are still terrifying. Set a rule now for how you'll get back in.",
+        "lesson": "Emotional discipline matters most exactly when it's hardest."
+      }
+    ]
+  },
+  {
+    "h": "📱 Blockbuster product launch beats expectations",
+    "desc": "A consumer-tech company you own unveiled a product that sold out in hours, with reviewers raving. The stock rises 8% and analysts race to lift targets.",
+    "s": 66,
+    "sl": "Optimistic",
+    "assets": [
+      {
+        "n": "Your Holding",
+        "v": "+8.2% ↑",
+        "c": "pos"
+      },
+      {
+        "n": "Suppliers",
+        "v": "+4.1% ↑",
+        "c": "pos"
+      },
+      {
+        "n": "Competitor",
+        "v": "-3.3% ↓",
+        "c": "negc"
+      }
+    ],
+    "options": [
+      {
+        "label": "Buy more on the strength",
+        "pnl": "+SAR 300",
+        "val": "+1.0%",
+        "imp": "Position 15% → 20%",
+        "risk": [
+          "Moderate",
+          "mid"
+        ],
+        "mentor": "Strong launches can start multi-quarter runs, so adding isn't unreasonable. Just check whether the good news is already priced in before you pay up.",
+        "lesson": "Buy the business and the price — not just the excitement."
+      },
+      {
+        "label": "Hold and monitor sales data",
+        "pnl": "+SAR 190",
+        "val": "+0.6%",
+        "imp": "Allocation unchanged",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Holding while you wait for real sell-through data is measured — hype fades, numbers don't. You participate in the move without over-committing on day one.",
+        "lesson": "Let evidence, not enthusiasm, size your conviction."
+      },
+      {
+        "label": "Sell part to rebalance",
+        "pnl": "+SAR 140 realized",
+        "val": "+0.5%",
+        "imp": "Position 15% → 11%",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Trimming a position that grew on good news keeps your allocation intentional rather than letting one winner dominate. The cost is slightly less upside.",
+        "lesson": "Rebalancing keeps a portfolio from quietly becoming a single bet."
+      },
+      {
+        "label": "Buy the beaten-down rival",
+        "pnl": "−SAR 70",
+        "val": "−0.2%",
+        "imp": "Added competitor 0% → 5%",
+        "risk": [
+          "High",
+          "hi"
+        ],
+        "mentor": "Contrarian bets on the loser can work if the market overreacts, but you're fighting clear momentum and a real product gap. Have a specific reason beyond 'it's cheaper.'",
+        "lesson": "Cheap can get cheaper without a catalyst to turn it."
+      }
+    ]
+  },
+  {
+    "h": "💱 Currency crisis hits an emerging market you hold",
+    "desc": "An emerging-market currency you're exposed to fell 15% as capital flees and the central bank hikes to defend it. Local stocks tumble in dollar terms and volatility spikes.",
+    "s": 34,
+    "sl": "Uneasy",
+    "assets": [
+      {
+        "n": "EM Fund (USD)",
+        "v": "-13.7% ↓",
+        "c": "negc"
+      },
+      {
+        "n": "US Dollar",
+        "v": "+2.9% ↑",
+        "c": "pos"
+      },
+      {
+        "n": "Gold",
+        "v": "+1.8% ↑",
+        "c": "pos"
+      }
+    ],
+    "options": [
+      {
+        "label": "Add — valuations look cheap",
+        "pnl": "−SAR 350",
+        "val": "−1.2%",
+        "imp": "EM 10% → 15%",
+        "risk": [
+          "High",
+          "hi"
+        ],
+        "mentor": "EM assets can snap back hard once a currency stabilizes, but timing that turn is notoriously difficult and the slide may not be over. Currency risk can swamp stock picking.",
+        "lesson": "Currency moves can dwarf the returns of the underlying assets."
+      },
+      {
+        "label": "Hold your global mix",
+        "pnl": "−SAR 120",
+        "val": "−0.4%",
+        "imp": "Allocation unchanged",
+        "risk": [
+          "Moderate",
+          "mid"
+        ],
+        "mentor": "Because EM is only a slice of a global portfolio, the damage is contained — a good argument for not over-allocating to any single region. Holding keeps your long-term thesis intact.",
+        "lesson": "Geographic diversification limits any one country's blow-up."
+      },
+      {
+        "label": "Trim EM, add US dollar assets",
+        "pnl": "+SAR 60",
+        "val": "+0.2%",
+        "imp": "EM 10% → 5%, USD +5%",
+        "risk": [
+          "Lower",
+          "lo"
+        ],
+        "mentor": "Reducing the shaken region and leaning into strength is sensible risk control during a currency spiral. You may miss the rebound, but you cut a compounding risk.",
+        "lesson": "Position sizing is your first defense against the unknown."
+      },
+      {
+        "label": "Wait for the currency to settle",
+        "pnl": "SAR 0",
+        "val": "0.0%",
+        "imp": "No change",
+        "risk": [
+          "Moderate",
+          "mid"
+        ],
+        "mentor": "Currency crises often overshoot then stabilize, so patience can be rewarded. The danger is that 'waiting' becomes hoping — decide what stabilization actually looks like.",
+        "lesson": "Define your exit and entry rules before emotion takes over."
+      }
+    ]
+  }
+]

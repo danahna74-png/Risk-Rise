@@ -1,0 +1,238 @@
+[
+  {
+    "id": "covid",
+    "title": "COVID-19 · Q1 2020",
+    "warn": "⚠️ Markets crashing — global lockdowns",
+    "sub": "Your decision matters.",
+    "verified": true,
+    "impactHd": "Market impact — Feb–Apr 2020 (verified)",
+    "impacts": [
+      [
+        "S&P 500 (peak→trough)",
+        "−34% ↓",
+        "negc",
+        "fred.stlouisfed.org/series/SP500"
+      ],
+      [
+        "WTI crude oil · Apr 20, 2020",
+        "−$37.63/bbl",
+        "negc",
+        "eia.gov/todayinenergy/detail.php?id=46336"
+      ],
+      [
+        "Investor sentiment",
+        "Fear · illustrative",
+        "mono2"
+      ]
+    ],
+    "source": "Sources: Federal Reserve (FRED) — fred.stlouisfed.org/series/SP500 · U.S. EIA — eia.gov/todayinenergy/detail.php?id=46336",
+    "news": "Global markets plunge as lockdowns spread worldwide",
+    "choices": [
+      [
+        "sell",
+        "Sell everything"
+      ],
+      [
+        "hold",
+        "Hold and wait"
+      ],
+      [
+        "div",
+        "Diversify to safer sectors"
+      ],
+      [
+        "buy",
+        "Buy the dip"
+      ]
+    ],
+    "fb": {
+      "sell": [
+        "You sold in the panic",
+        "You sold near the March 23, 2020 low. The S&P 500 fell 34% peak-to-trough (Feb 19–Mar 23, 2020) and returned to its pre-pandemic peak by August 2020 — selling locked in losses just before the rebound. [Source: FRED S&P 500]"
+      ],
+      "hold": [
+        "Strong, patient call",
+        "Holding through the COVID crash was the winning move — the S&P 500 returned to its pre-pandemic peak by August 2020. Patience beat panic. [Source: FRED S&P 500]"
+      ],
+      "div": [
+        "Smart defensive move",
+        "Shifting toward safer sectors cushioned the fall while keeping you invested for the rebound. A balanced, sensible response."
+      ],
+      "buy": [
+        "Bold — high risk, high reward",
+        "Buying near the March 23, 2020 low captured the strong rebound to new highs by August 2020, but that only works with cash reserves and steady nerves. [Source: FRED S&P 500]"
+      ]
+    },
+    "timeline": [
+      [
+        "done",
+        "Feb 19 → Mar 23, 2020 — S&P 500 fell 34% peak-to-trough"
+      ],
+      [
+        "done",
+        "Aug 2020 — S&P 500 returned to its pre-pandemic peak"
+      ],
+      [
+        "cur",
+        "Held positions recovered in ~5 months (Mar→Aug 2020)"
+      ]
+    ],
+    "timelineSrc": "Source: Federal Reserve (FRED S&P 500) — fred.stlouisfed.org/series/SP500"
+  },
+  {
+    "id": "gfc",
+    "title": "2008 Financial Crisis",
+    "warn": "⚠️ Housing collapse — banks failing",
+    "sub": "Credit is freezing up.",
+    "verified": false,
+    "impactHd": "Market impact — 2008–09 (illustrative)",
+    "impacts": [
+      [
+        "Bank stocks",
+        "Sharp decline ↓",
+        "negc"
+      ],
+      [
+        "Housing",
+        "Collapsing ↓",
+        "negc"
+      ],
+      [
+        "Investor sentiment",
+        "Fear · illustrative",
+        "mono2"
+      ]
+    ],
+    "source": "⚠︎ Illustrative — figures not yet verified against an official source.",
+    "news": "Major investment bank collapses; credit markets seize up",
+    "choices": [
+      [
+        "sell",
+        "Sell everything"
+      ],
+      [
+        "hold",
+        "Hold and wait"
+      ],
+      [
+        "div",
+        "Rotate to defensives"
+      ],
+      [
+        "buy",
+        "Buy quality on the dip"
+      ]
+    ],
+    "fb": {
+      "sell": [
+        "You sold into the crash",
+        "Selling during the 2008 crash avoided further short-term pain but risked missing the multi-year recovery that followed. Locking in losses at the bottom is the classic panic mistake."
+      ],
+      "hold": [
+        "Patience under pressure",
+        "Holding through 2008 required nerve — the drawdown was severe and prolonged. Investors who stayed the course participated in the long recovery that followed."
+      ],
+      "div": [
+        "Defensive discipline",
+        "Rotating toward defensives and cash cushioned the blow while keeping you in the game. A reasonable, risk-aware response to a systemic shock."
+      ],
+      "buy": [
+        "Contrarian and bold",
+        "Buying quality during a systemic crisis can pay off enormously, but only with staying power — the market kept falling for months before it turned."
+      ]
+    },
+    "timeline": [
+      [
+        "done",
+        "2007–08 — housing and credit markets deteriorate"
+      ],
+      [
+        "done",
+        "2008 — major financial institutions fail; markets fall sharply"
+      ],
+      [
+        "cur",
+        "2009 onward — a prolonged recovery begins"
+      ]
+    ],
+    "timelineSrc": "⚠︎ Illustrative timeline — specific figures pending official-source verification."
+  },
+  {
+    "id": "dotcom",
+    "title": "Dot-Com Bubble · 2000",
+    "warn": "⚠️ Tech valuations collapsing",
+    "sub": "The hype is unwinding.",
+    "verified": false,
+    "impactHd": "Market impact — 2000–02 (illustrative)",
+    "impacts": [
+      [
+        "Tech / internet stocks",
+        "Steep decline ↓",
+        "negc"
+      ],
+      [
+        "Profitless startups",
+        "Collapsing ↓",
+        "negc"
+      ],
+      [
+        "Investor sentiment",
+        "Fear · illustrative",
+        "mono2"
+      ]
+    ],
+    "source": "⚠︎ Illustrative — figures not yet verified against an official source.",
+    "news": "High-flying internet stocks crater as profits fail to appear",
+    "choices": [
+      [
+        "sell",
+        "Sell everything"
+      ],
+      [
+        "hold",
+        "Hold and wait"
+      ],
+      [
+        "div",
+        "Shift to profitable companies"
+      ],
+      [
+        "buy",
+        "Average down on tech"
+      ]
+    ],
+    "fb": {
+      "sell": [
+        "You exited the hype",
+        "Selling as the bubble burst limited losses in profitless names, but broad selling also meant missing the strong recovery in genuinely profitable technology businesses."
+      ],
+      "hold": [
+        "Held through the unwind",
+        "Holding profitless, hyped stocks through the dot-com bust was punishing. Holding quality, cash-generating tech was far more survivable — the difference was fundamentals."
+      ],
+      "div": [
+        "Flight to fundamentals",
+        "Rotating from hype toward profitable companies was the lesson of the era — businesses with real earnings recovered; story-only stocks often didn't."
+      ],
+      "buy": [
+        "Risky averaging",
+        "Averaging down works only if the underlying business is sound. Many dot-com names had no path to profit — averaging into those destroyed capital."
+      ]
+    },
+    "timeline": [
+      [
+        "done",
+        "2000 — speculative tech valuations peak"
+      ],
+      [
+        "done",
+        "2000–02 — profitless internet stocks collapse"
+      ],
+      [
+        "cur",
+        "Survivors with real earnings recover over the following years"
+      ]
+    ],
+    "timelineSrc": "⚠︎ Illustrative timeline — specific figures pending official-source verification."
+  }
+]
