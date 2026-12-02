@@ -1,4 +1,4 @@
-# Risk \& Rise
+# Risk & Rise
 
 **An educational investment simulation platform — a real full-stack
 application (Node.js/Express/PostgreSQL backend, bilingual vanilla-JS
@@ -6,13 +6,13 @@ frontend) that teaches investing fundamentals through a 7-stage guided
 journey: profiling, interactive lessons, historical crises, AI-generated
 scenarios, AI coaching, gamified rewards, and team competition.**
 
-> ⚠️ \*\*Everything in Risk \& Rise is simulated.\*\* Balances, prices,
+> ⚠️ **Everything in Risk & Rise is simulated.** Balances, prices,
 > portfolios, market events, teams, coaching and rewards are all generated
 > by the simulation. Nothing here is real market data, real money, or
 > financial advice, and the application never connects to a real financial
 > system or brokerage.
 
-\---
+---
 
 ## Table of contents
 
@@ -38,16 +38,16 @@ scenarios, AI coaching, gamified rewards, and team competition.**
 20. [Running the application](#running-the-application)
 21. [Testing](#testing)
 22. [Security](#security)
-23. [Screenshots](#screenshots)
-24. [Future improvements](#future-improvements)
-25. [Authors / contributors](#authors--contributors)
+23. [Future improvements](#future-improvements)
+24. [Author](#author)
+25. [License](#license)
 26. [Documentation](#documentation)
 
-\---
+---
 
 ## Project overview
 
-Risk \& Rise began as a frontend-only prototype: every screen and interaction
+Risk & Rise began as a frontend-only prototype: every screen and interaction
 existed, but all state lived in the browser's `localStorage`, all content was
 hard-coded in JavaScript, and "signing in" was faked client-side — nothing
 survived a cleared cache or a second device.
@@ -80,11 +80,11 @@ could edit or lose.
 market data, and no real financial advice, enforced both in the UI copy
 and in the AI Coach's system prompt.
 
-\---
+---
 
 ## Features
 
-Risk \& Rise is organized around a **7-stage journey**, taken directly from
+Risk & Rise is organized around a **7-stage journey**, taken directly from
 the product copy in `frontend/index.html`, plus three always-available
 areas:
 
@@ -95,15 +95,15 @@ areas:
 |**Stage 3 · Historical Crises**|The user lives through seeded historical market crises and makes a decision at each, followed by a debrief.|
 |**Stage 4 · AI-Generated Market ("Live Scenarios")**|AI-flavoured market scenarios the user reacts to; every decision is recorded.|
 |**Stage 5 · AI Coach ("Coach Insights")**|"Rise" answers questions grounded in the user's real profile, portfolio and progress.|
-|**Stage 6 · Rewards \& Gamification**|XP, coins, streaks, achievements, challenges and milestones.|
+|**Stage 6 · Rewards & Gamification**|XP, coins, streaks, achievements, challenges and milestones.|
 |**Stage 7 · Banking Loyalty ("Concept integration")**|Closes the loop, tying the simulation's financial concepts together.|
 |**Investment Simulation**|A live, continuously-ticking virtual market across 9 assets (stocks, real estate, gold, energy, sukuk, bonds, funds, cash), with atomic buy/sell trading.|
-|**Strategic Leaderboard \& Teams**|Solo and team leaderboards ranked by a weighted Strategic Score, not raw profit.|
-|**Settings \& language**|Full English/Arabic bilingual UI, including right-to-left layout for Arabic.|
+|**Strategic Leaderboard & Teams**|Solo and team leaderboards ranked by a weighted Strategic Score, not raw profit.|
+|**Settings & language**|Full English/Arabic bilingual UI, including right-to-left layout for Arabic.|
 
 Each of these is detailed in its own section below.
 
-\---
+---
 
 ## Technologies used
 
@@ -114,7 +114,7 @@ step; the entire UI is `frontend/index.html` + `frontend/style.css` +
 plain `<script>` modules
 * **`frontend/js/api.js`** — the REST client: attaches the JWT bearer token,
 centralises error handling and response mapping
-* **`frontend/js/app.js`** — all application logic and screen wiring (\~2,000
+* **`frontend/js/app.js`** — all application logic and screen wiring (~2,000
 lines), fully backed by the REST API (no simulated/local state left from
 the original prototype)
 * **`frontend/js/i18n.js`** — the English/Arabic bilingual dictionary,
@@ -136,17 +136,17 @@ token to the page
 ### Database technologies
 
 * **PostgreSQL 13+** — the sole datastore; no ORM is used, all data access is hand-written parameterised SQL (`src/models/`, `src/services/`)
-* **28 tables**, covering: users \& profiles, assessment questions/results/answers, assets \& price history, market events \& market state, portfolio holdings, transactions \& performance snapshots, lessons \& lesson progress, historical crises \& decisions, AI scenarios \& decisions, achievements \& rewards, teams \& team members, AI coach message log, password-reset audit log, and a `schema\_migrations` tracking table
+* **28 tables**, covering: users & profiles, assessment questions/results/answers, assets & price history, market events & market state, portfolio holdings, transactions & performance snapshots, lessons & lesson progress, historical crises & decisions, AI scenarios & decisions, achievements & rewards, teams & team members, AI coach message log, password-reset audit log, and a `schema_migrations` tracking table
 * **A version-controlled migration runner** (`backend/src/scripts/migrate.js`) applies every file in `backend/migrations/` in order and records what has already run, so it is safe to re-run against an existing database
 * **`database/schema.sql`** — the complete schema as a single file, for a one-shot `psql -f` setup instead of running migrations individually
 
-### Testing \& tooling
+### Testing & tooling
 
 * **`playwright`** (Chromium) — drives the real UI in a real browser for the `test:ui` and `test:authui` suites
 * **`smtp-server`** — a real local SMTP sink used in tests, so password-reset email is asserted from the actual wire format Nodemailer sends, not mocked
 * Real RSA-2048 keypairs and a local JWKS HTTP server are generated in `tests/auth.test.js` / `tests/authui.test.js`, so Google sign-in's RS256 verification path is tested for real, without needing live network access to Google
 
-\---
+---
 
 ## Authentication system
 
@@ -156,29 +156,29 @@ shape:
 |Method|Needs configuration?|What the server verifies|
 |-|-|-|
 |Email + password|No — always available|bcrypt hash comparison|
-|Sign in with Google|`GOOGLE\_CLIENT\_ID`|The ID token's RS256 signature against Google's JWKS, plus `iss`, `aud`, `exp`/`iat` and `nonce`|
+|Sign in with Google|`GOOGLE_CLIENT_ID`|The ID token's RS256 signature against Google's JWKS, plus `iss`, `aud`, `exp`/`iat` and `nonce`|
 
 Session mechanics:
 
 * Every sign-in path (password or Google) issues the same **JWT**, carrying
-the user id, an issuer claim, an expiry (`JWT\_EXPIRES\_IN`, default `7d`),
+the user id, an issuer claim, an expiry (`JWT_EXPIRES_IN`, default `7d`),
 and a `tv` (token version) claim.
 * `requireAuth` middleware (`src/middleware/auth.js`) validates the JWT on
 every protected route and rejects an expired, malformed, or revoked token
 with a machine-readable `401`.
 * An account created purely through Google has **no password**; a password
-login attempt against it returns `401 USE\_OAUTH\_PROVIDER` naming Google
+login attempt against it returns `401 USE_OAUTH_PROVIDER` naming Google
 rather than a generic failure.
 * A Google identity is linked to an **existing** password account only when
 Google asserts the email address is verified — otherwise
-`403 OAUTH\_EMAIL\_UNVERIFIED` — which is what stops an unverified address
+`403 OAUTH_EMAIL_UNVERIFIED` — which is what stops an unverified address
 being used to take over an existing account.
 
-> \*\*Sign in with Apple was evaluated, fully implemented, and then
-> deliberately removed\*\* from this deployment. There are no Apple routes,
+> **Sign in with Apple was evaluated, fully implemented, and then
+> deliberately removed** from this deployment. There are no Apple routes,
 > controllers, services, environment variables, or frontend code left.
-> `google\_id` and `apple\_id` both remain as columns on `users`, and the
-> `auth\_provider` check constraint still lists `apple`, solely to preserve
+> `google_id` and `apple_id` both remain as columns on `users`, and the
+> `auth_provider` check constraint still lists `apple`, solely to preserve
 > any pre-existing Apple-linked accounts created before the removal — no
 > code path creates, verifies, or signs in an Apple identity any more.
 
@@ -192,7 +192,7 @@ URI anywhere in this project's Google integration.
 
 1. Loads `https://accounts.google.com/gsi/client` at runtime, only once
 `GET /api/auth/providers` reports Google as enabled.
-2. Calls `google.accounts.id.initialize({ client\_id, callback: onGoogleCredential, ... })`.
+2. Calls `google.accounts.id.initialize({ client_id, callback: onGoogleCredential, ... })`.
 3. Calls `google.accounts.id.renderButton(...)`, mounting Google's own
 sign-in button (required for the One Tap / FedCM flow across browsers).
 4. On success, Google calls `onGoogleCredential(response)` with a signed
@@ -200,15 +200,15 @@ sign-in button (required for the One Tap / FedCM flow across browsers).
 
 **Backend** (`src/services/oauthService.js`, `verifyGoogle()`):
 
-1. Rejects immediately if `GOOGLE\_CLIENT\_ID` is not configured
-(`400 GOOGLE\_NOT\_CONFIGURED`).
+1. Rejects immediately if `GOOGLE_CLIENT_ID` is not configured
+(`400 GOOGLE_NOT_CONFIGURED`).
 2. Verifies the token's RS256 signature against Google's published JWKS
-(`GOOGLE\_JWKS\_URL`, cached and auto-rotated by `jose`).
-3. Enforces `iss` (`GOOGLE\_ISSUERS`), `aud` (must equal **this app's**
-`GOOGLE\_CLIENT\_ID` — what stops a token minted for a different
+(`GOOGLE_JWKS_URL`, cached and auto-rotated by `jose`).
+3. Enforces `iss` (`GOOGLE_ISSUERS`), `aud` (must equal **this app's**
+`GOOGLE_CLIENT_ID` — what stops a token minted for a different
 application from being replayed here), `exp`/`iat`, and `nonce` when
 supplied.
-4. Reads `sub`, `email`, `email\_verified`, `name` and `picture` **only from
+4. Reads `sub`, `email`, `email_verified`, `name` and `picture` **only from
 the verified payload** — nothing from the request body is trusted.
 5. Resolves the account: an existing Google-linked user signs in; an
 existing password account with a matching, Google-verified email gets
@@ -223,41 +223,41 @@ popup opens but can never hand its credential back to the page, because COOP
 
 Full Google Cloud console setup (OAuth client type, authorized origins,
 consent screen, test users) is in
-[**`docs/AUTH\_SETUP.md`**](docs/AUTH_SETUP.md).
+[**`docs/AUTH_SETUP.md`**](docs/AUTH_SETUP.md).
 
 ## Forgot Password and Reset Password
 
 ```
 POST /api/auth/forgot-password  →  crypto.randomBytes(32) raw token, emailed once
-                                    sha256(raw) stored in users.password\_reset\_token
-                                    users.password\_reset\_expires = now() + 1 hour
+                                    sha256(raw) stored in users.password_reset_token
+                                    users.password_reset_expires = now() + 1 hour
 POST /api/auth/reset-password   →  one transaction: timing-safe hash match,
                                     expiry check, bcrypt the new password,
-                                    clear the token, token\_version += 1
+                                    clear the token, token_version += 1
 ```
 
 * Only the token's **hash** is ever stored in the database — a database leak
 yields hashes, not usable reset links.
 * The token is **single-use**: it is cleared inside the same transaction
 that writes the new password hash, so it cannot be redeemed twice.
-* **One-hour expiry** (`RESET\_TOKEN\_TTL\_MINUTES`), plus an hourly sweep of
+* **One-hour expiry** (`RESET_TOKEN_TTL_MINUTES`), plus an hourly sweep of
 expired tokens.
 * **No user enumeration**: the response body is byte-identical for a
 registered address, an unregistered address, and a Google-only account
 (whose owner instead receives an email explaining they sign in with
 Google — no reset token is generated for it).
-* Bumping `token\_version` on a successful reset invalidates every JWT issued
+* Bumping `token_version` on a successful reset invalidates every JWT issued
 before it, so a stolen session does not survive a password change.
 * Rate limited independently at both steps: 5 requests/hour per IP+email on
 the request endpoint, 20 attempts/15 min on redemption — enough to make
 guessing a 256-bit token computationally hopeless.
 * Without SMTP configured, development prints the reset link to the console
-and returns it as `dev\_reset\_link` in the response; production refuses to
+and returns it as `dev_reset_link` in the response; production refuses to
 send rather than silently dropping the reset.
 * A confirmation email is sent after a successful reset, so a compromised
 account is noticed.
 
-\---
+---
 
 ## AI Coach
 
@@ -270,7 +270,7 @@ Frontend  ──POST /api/ai/coach──▶  Express backend
                                         │  recent transactions, active market
                                         │  event, learning progress, language
                                         ▼
-                                    AI provider          (AI\_API\_KEY, server-side only)
+                                    AI provider          (AI_API_KEY, server-side only)
                                         │
                                         ▼
                                    Express backend       (logs to PostgreSQL)
@@ -279,23 +279,23 @@ Frontend  ──POST /api/ai/coach──▶  Express backend
                                     Frontend
 ```
 
-* The AI provider key (`AI\_API\_KEY`) lives **only** in the server process
+* The AI provider key (`AI_API_KEY`) lives **only** in the server process
 environment and is never sent to, or readable by, the browser.
 * The system prompt explicitly forbids Rise from claiming to be a licensed
 financial advisor or giving real-money advice; every response carries an
 educational disclaimer in the response's language (English or Arabic).
-* Every question and answer is logged to `ai\_coach\_messages`, including
+* Every question and answer is logged to `ai_coach_messages`, including
 which `source` produced it (`ai` or `fallback`).
-* **Resilience**: if `AI\_API\_KEY` is unset, or the provider errors, times
+* **Resilience**: if `AI_API_KEY` is unset, or the provider errors, times
 out, or returns something unusable, the coach automatically falls back to
 a deterministic bilingual knowledge base grounded in the user's *real*
 simulated portfolio and progress. The response is marked
 `"source": "fallback"` with an explanatory note, and the rest of the
 application is never affected by an AI outage.
-* Configurable provider wire format (`AI\_PROVIDER=anthropic|openai`), model
-(`AI\_MODEL`), endpoint (`AI\_API\_URL`) and timeout (`AI\_TIMEOUT\_MS`).
+* Configurable provider wire format (`AI_PROVIDER=anthropic|openai`), model
+(`AI_MODEL`), endpoint (`AI_API_URL`) and timeout (`AI_TIMEOUT_MS`).
 
-\---
+---
 
 ## Assessment module
 
@@ -312,7 +312,7 @@ Behavior, Long-Term Investing, Emotional Discipline), and derives:
 
 The scoring/dimension-averaging/journey-ordering math is ported verbatim
 from the original prototype's client-side logic, now computed and persisted
-server-side (`assessment\_results`, `assessment\_answers`) so
+server-side (`assessment_results`, `assessment_answers`) so
 `GET /api/assessment/result` returns the same result on a brand-new session
 or device — this exact behavior is covered by an automated regression test.
 
@@ -324,7 +324,7 @@ bilingual, matched 1:1 onto the assessment's five journey slots
 `long-term`). Each lesson carries a head/body explanation, a note
 personalised from the user's assessment result, an exercise prompt, and a
 quiz pool. Completing a lesson (`POST /api/learning/:id/complete`) awards XP
-and coins and is persisted per user in `lesson\_progress`, so learning
+and coins and is persisted per user in `lesson_progress`, so learning
 progress follows the account across devices rather than resetting per
 browser.
 
@@ -333,17 +333,17 @@ browser.
 `src/services/marketSimulationService.js` is the single source of truth for
 the simulated market — the backend, not the browser, owns market state:
 
-* A background timer (`SIM\_TICK\_SECONDS`, default 20s) advances every
+* A background timer (`SIM_TICK_SECONDS`, default 20s) advances every
 asset's price using drift plus volatility noise.
-* Each tick has a configurable chance (`SIM\_EVENT\_CHANCE`, default 0.22) of
+* Each tick has a configurable chance (`SIM_EVENT_CHANCE`, default 0.22) of
 triggering a seeded market event, which shifts prices across specific
 affected asset types for a set duration before expiring.
-* Every price change is logged to `asset\_price\_history`, which powers the
+* Every price change is logged to `asset_price_history`, which powers the
 performance charts.
 * `GET /api/market/status` and `/api/market/events` expose live state;
 `POST /api/market/tick` and `/events/trigger` are authenticated
 operator/testing hooks into the same tick logic the background timer uses.
-* 9 assets are seeded across `stocks`, `real\_estate`, `gold`, `energy`,
+* 9 assets are seeded across `stocks`, `real_estate`, `gold`, `energy`,
 `sukuk`, `bonds`, `funds` and `cash`, each with its own risk level,
 expected return and volatility.
 
@@ -365,8 +365,8 @@ A failure at any step **rolls back the entire order**, so a partially
 applied trade — money deducted but no holding recorded, or the reverse — is
 not possible. `GET /api/portfolio` returns live holdings valued at current
 market price; `GET /api/portfolio/performance` returns a net-worth history
-built from `portfolio\_snapshots`; `GET /api/transactions` returns the full,
-immutable trade ledger. All money is virtual — `STARTING\_VIRTUAL\_BALANCE`
+built from `portfolio_snapshots`; `GET /api/transactions` returns the full,
+immutable trade ledger. All money is virtual — `STARTING_VIRTUAL_BALANCE`
 (default 100,000) seeds every new account, and no real payment or brokerage
 integration exists anywhere in this codebase.
 
@@ -408,7 +408,7 @@ progress) and `milestone` (one-time) kinds.
 * A global **leaderboard** (`GET /api/leaderboard`) alongside the team-level
 Strategic Leaderboard described above.
 
-\---
+---
 
 ## System architecture overview
 
@@ -449,7 +449,7 @@ Strategic Leaderboard described above.
 │  portfolio, transactions,  │                 │    verification only)     │
 │  lessons, crises,          │                 │  - SMTP (Nodemailer,      │
 │  scenarios, gamification,  │                 │    password-reset email)  │
-│  teams, ai\_coach\_messages  │                 │  - AI provider            │
+│  teams, ai_coach_messages  │                 │  - AI provider            │
 │  — all access via          │                 │    (Anthropic/OpenAI-     │
 │  parameterised SQL, no ORM │                 │    compatible), optional  │
 └───────────────────────────┘                 └──────────────────────────┘
@@ -470,7 +470,7 @@ and SMTP credentials exist only in the server process's environment.
 directly by the same Express app that serves the API (same-origin by
 default, avoiding most CORS configuration in the common case).
 
-\---
+---
 
 ## Project structure
 
@@ -484,7 +484,6 @@ Risk-Rise/
 │       ├── i18n.js                 the bilingual EN → AR dictionary
 │       ├── app.js                  application logic, fully API-backed
 │       ├── sim.js                  Stage-3 historical market replay module
-│       └── app.original.js.bak     the original prototype script, kept for reference
 │
 ├── backend/
 │   ├── src/
@@ -504,8 +503,8 @@ Risk-Rise/
 │   │   ├── scripts/                migrate / seed / doctor / schema dump
 │   │   └── server.js
 │   ├── migrations/
-│   │   ├── 001\_init.sql                                     core schema
-│   │   └── 002\_auth\_providers\_and\_password\_reset.sql        federated auth + password reset
+│   │   ├── 001_init.sql                                     core schema
+│   │   └── 002_auth_providers_and_password_reset.sql        federated auth + password reset
 │   ├── seeds/                      assessment, lessons, assets, market events, gamification, crises, scenarios
 │   ├── tests/                      api · sim · auth · ui · authui · regression · ai
 │   ├── .env.example
@@ -513,12 +512,12 @@ Risk-Rise/
 │
 ├── database/schema.sql             complete schema (28 tables), recreatable from scratch
 ├── docs/API.md                     endpoint reference
-├── docs/AUTH\_SETUP.md              Google Cloud and SMTP setup
+├── docs/AUTH_SETUP.md              Google Cloud and SMTP setup
 ├── docs/openapi.yaml                OpenAPI 3.0 specification
 └── README.md
 ```
 
-\---
+---
 
 ## Installation instructions
 
@@ -527,7 +526,7 @@ Risk-Rise/
 * Node.js 18 or newer (uses the built-in `fetch`)
 * PostgreSQL 13 or newer
 
-### 1\. Install dependencies
+### 1. Install dependencies
 
 ```bash
 cd backend
@@ -536,73 +535,73 @@ npm install
 
 The frontend is static — no build step, no dependencies to install.
 
-### 2\. Configure the environment
+### 2. Configure the environment
 
 ```bash
 cd backend
 cp .env.example .env
 ```
 
-At minimum, set `DATABASE\_URL` and `JWT\_SECRET`:
+At minimum, set `DATABASE_URL` and `JWT_SECRET`:
 
 ```ini
 PORT=4000
-DATABASE\_URL=postgres://riskrise:riskrise@localhost:5432/riskandrise
-JWT\_SECRET=<a long random string>
+DATABASE_URL=postgres://riskrise:riskrise@localhost:5432/riskandrise
+JWT_SECRET=<a long random string>
 ```
 
 Google sign-in and reset email are each optional and switch themselves on
 once their variables are filled in — the application runs fully without
 either configured. See [Google Sign-In integration](#google-sign-in-integration)
-above and `docs/AUTH\_SETUP.md`.
+above and `docs/AUTH_SETUP.md`.
 
-\---
+---
 
 ## Environment variables
 
 |Variable|Required|Default|Purpose|
 |-|-|-|-|
 |`PORT`|no|`4000`|HTTP port for the Express server|
-|`NODE\_ENV`|no|`development`|`production` refuses to start without `JWT\_SECRET`|
-|`DATABASE\_URL`|**yes**|—|PostgreSQL connection string|
-|`DATABASE\_SSL`|no|`false`|`true` for hosted Postgres requiring TLS|
-|`JWT\_SECRET`|**yes**|dev fallback|Signs and verifies JWTs|
-|`JWT\_EXPIRES\_IN`|no|`7d`|Token lifetime|
-|`AI\_API\_KEY`|no|empty|AI provider key — **server-side only**|
-|`AI\_API\_URL`|no|Anthropic Messages API|AI endpoint|
-|`AI\_MODEL`|no|`claude-sonnet-4-5`|Model identifier|
-|`AI\_PROVIDER`|no|`anthropic`|`anthropic` or `openai` wire format|
-|`AI\_TIMEOUT\_MS`|no|`20000`|Abort an AI call after this long|
-|`CORS\_ORIGIN`|no|localhost list|Comma-separated allowed browser origins|
-|`SIM\_TICK\_SECONDS`|no|`20`|Seconds between market simulation ticks|
-|`SIM\_EVENT\_CHANCE`|no|`0.22`|Chance a tick starts a market event|
-|`STARTING\_VIRTUAL\_BALANCE`|no|`100000`|Starting virtual balance for a new account|
-|`APP\_URL`|no|`http://localhost:4000`|Public base URL — reset links are built from it|
+|`NODE_ENV`|no|`development`|`production` refuses to start without `JWT_SECRET`|
+|`DATABASE_URL`|**yes**|—|PostgreSQL connection string|
+|`DATABASE_SSL`|no|`false`|`true` for hosted Postgres requiring TLS|
+|`JWT_SECRET`|**yes**|dev fallback|Signs and verifies JWTs|
+|`JWT_EXPIRES_IN`|no|`7d`|Token lifetime|
+|`AI_API_KEY`|no|empty|AI provider key — **server-side only**|
+|`AI_API_URL`|no|Anthropic Messages API|AI endpoint|
+|`AI_MODEL`|no|`claude-sonnet-4-5`|Model identifier|
+|`AI_PROVIDER`|no|`anthropic`|`anthropic` or `openai` wire format|
+|`AI_TIMEOUT_MS`|no|`20000`|Abort an AI call after this long|
+|`CORS_ORIGIN`|no|localhost list|Comma-separated allowed browser origins|
+|`SIM_TICK_SECONDS`|no|`20`|Seconds between market simulation ticks|
+|`SIM_EVENT_CHANCE`|no|`0.22`|Chance a tick starts a market event|
+|`STARTING_VIRTUAL_BALANCE`|no|`100000`|Starting virtual balance for a new account|
+|`APP_URL`|no|`http://localhost:4000`|Public base URL — reset links are built from it|
 
 **Sign in with Google**
 
 |Variable|Required|Default|Purpose|
 |-|-|-|-|
-|`GOOGLE\_CLIENT\_ID`|no|empty|OAuth client ID. **Empty ⇒ the Google button is dimmed/disabled.** Public by design — there is no client secret in this flow|
-|`GOOGLE\_ISSUERS`|no|`https://accounts.google.com,accounts.google.com`|Accepted `iss` values|
-|`GOOGLE\_JWKS\_URL`|no|`https://www.googleapis.com/oauth2/v3/certs`|Where the signing keys are fetched from|
-|`OAUTH\_TIMEOUT\_MS`|no|`8000`|Give up on the JWKS fetch after this long|
+|`GOOGLE_CLIENT_ID`|no|empty|OAuth client ID. **Empty ⇒ the Google button is dimmed/disabled.** Public by design — there is no client secret in this flow|
+|`GOOGLE_ISSUERS`|no|`https://accounts.google.com,accounts.google.com`|Accepted `iss` values|
+|`GOOGLE_JWKS_URL`|no|`https://www.googleapis.com/oauth2/v3/certs`|Where the signing keys are fetched from|
+|`OAUTH_TIMEOUT_MS`|no|`8000`|Give up on the JWKS fetch after this long|
 
 **Password reset email**
 
 |Variable|Required|Default|Purpose|
 |-|-|-|-|
-|`RESET\_TOKEN\_TTL\_MINUTES`|no|`60`|Reset-token lifetime|
-|`SMTP\_HOST`|no|empty|Empty ⇒ no mail sent (dev prints the link; production refuses)|
-|`SMTP\_PORT`|no|`587`|`587` STARTTLS, `465` implicit TLS|
-|`SMTP\_SECURE`|no|`false`|`true` only for port 465|
-|`SMTP\_USER` / `SMTP\_PASS`|no|empty|SMTP credentials — **server-side only**|
-|`SMTP\_TLS\_REJECT\_UNAUTHORIZED`|no|`true`|Set `false` only against a self-signed test SMTP server|
-|`MAIL\_FROM`|no|`Risk \& Rise <no-reply@riskandrise.app>`|From header on reset emails|
+|`RESET_TOKEN_TTL_MINUTES`|no|`60`|Reset-token lifetime|
+|`SMTP_HOST`|no|empty|Empty ⇒ no mail sent (dev prints the link; production refuses)|
+|`SMTP_PORT`|no|`587`|`587` STARTTLS, `465` implicit TLS|
+|`SMTP_SECURE`|no|`false`|`true` only for port 465|
+|`SMTP_USER` / `SMTP_PASS`|no|empty|SMTP credentials — **server-side only**|
+|`SMTP_TLS_REJECT_UNAUTHORIZED`|no|`true`|Set `false` only against a self-signed test SMTP server|
+|`MAIL_FROM`|no|`Risk & Rise <no-reply@riskandrise.app>`|From header on reset emails|
 
 Full reference with inline comments: [**`backend/.env.example`**](backend/.env.example).
 
-\---
+---
 
 ## Database setup
 
@@ -623,7 +622,7 @@ npm run seed
 ```
 
 The migration runner applies every file in `backend/migrations/` in order
-and records what it has already applied in a `schema\_migrations` table, so
+and records what it has already applied in a `schema_migrations` table, so
 running it again against an existing database only adds what's missing.
 `npm run db:reset` runs `migrate --fresh` and `seed` in one command.
 
@@ -640,7 +639,7 @@ against what it expects — reference data present, auth columns present,
 sign-in methods configured — and is the first thing to run when anything
 looks wrong.
 
-\---
+---
 
 ## Running the application
 
@@ -650,9 +649,9 @@ npm start                  # or: npm run dev   for auto-restart on file change
 ```
 
 ```
-\[db] connected to PostgreSQL
-\[sim] market simulation running — one tick every 20s
-\[api] Risk \& Rise backend listening on http://localhost:4000
+[db] connected to PostgreSQL
+[sim] market simulation running — one tick every 20s
+[api] Risk & Rise backend listening on http://localhost:4000
 ```
 
 The backend serves the frontend from the same origin, so the app is simply:
@@ -662,11 +661,11 @@ http://localhost:4000
 ```
 
 To serve the frontend from a separate dev server instead (e.g. Vite, Live
-Server, `python -m http.server`), add that exact origin to `CORS\_ORIGIN` in
+Server, `python -m http.server`), add that exact origin to `CORS_ORIGIN` in
 `.env` — the API client auto-detects the backend at boot, or can be forced
 with `?api=http://localhost:4000`.
 
-\---
+---
 
 ## Testing
 
@@ -692,7 +691,7 @@ execute unchanged in the test suite; the one thing they cannot prove is that
 your own Google Cloud project is configured correctly, which needs one real
 sign-in.
 
-\---
+---
 
 ## Security
 
@@ -708,42 +707,13 @@ sign-in.
 * Helmet security headers and an explicit CORS origin allow-list.
 * Secrets live only in `.env` (git-ignored); no key or secret is ever sent to the browser.
 
-\---
-
-## Screenshots
-
-> \_Add screenshots here to give new contributors and users a visual tour of
-> the app. Suggested shots, in journey order:\_
-
-|Screen|Screenshot|
-|-|-|
-|Onboarding / language selection|*add image*|
-|Stage 1 — Assessment quiz \& result|*add image*|
-|Stage 2 — Learning hub \& lesson|*add image*|
-|Stage 3 — Historical crisis decision|*add image*|
-|Stage 4 — AI-generated live scenario|*add image*|
-|Stage 5 — AI Coach conversation|*add image*|
-|Stage 6 — Rewards \& achievements|*add image*|
-|Investment simulation — Market \& trading|*add image*|
-|Portfolio \& performance chart|*add image*|
-|Strategic Leaderboard \& Teams|*add image*|
-|Sign-in screen (password + Google)|*add image*|
-
-```md
-<!-- Example, once images exist under e.g. docs/screenshots/ -->
-!\[Assessment result](docs/screenshots/assessment-result.png)
-```
-
-\---
+---
 
 ## Future improvements
 
 Reasonable next steps for this codebase — none of these are implemented
 today:
 
-* **License file** — the repository currently declares no license; add one
-(MIT, Apache-2.0, or a proprietary notice) before treating it as open for
-reuse.
 * **CI pipeline** — run `npm test` automatically on every push/PR (GitHub
 Actions or similar); the test suite already exists and is fast enough to
 gate merges.
@@ -770,24 +740,27 @@ AI fallback rate) would help operating this beyond local development.
 dictionary keyed by string, which would extend to additional languages
 without an architecture change.
 
-\---
+---
 
-## Authors / contributors
+## Author
 
-\## Author
+**Danah Nasser Aldawsari** — developer and maintainer of the Risk & Rise platform.
 
+* GitHub: [danahna74-png](https://github.com/danahna74-png)
+* LinkedIn: [danah-nasser](https://linkedin.com/in/danah-nasser-627936368)
 
+---
 
-DANAH NASSER ALDAWSARI 
+## License
 
-Developer and maintainer of the Risk \& Rise platform.```
+This project is licensed under the MIT License — see [LICENSE](LICENSE).
 
-\---
+---
 
 ## Documentation
 
 * [`docs/API.md`](docs/API.md) — endpoint reference with request/response shapes
-* [`docs/AUTH\_SETUP.md`](docs/AUTH_SETUP.md) — Google Cloud and SMTP setup
+* [`docs/AUTH_SETUP.md`](docs/AUTH_SETUP.md) — Google Cloud and SMTP setup
 * [`docs/openapi.yaml`](docs/openapi.yaml) — OpenAPI 3.0 specification
 * [`database/schema.sql`](database/schema.sql) — the full schema, recreatable from scratch
 
